@@ -2356,3 +2356,70 @@ footer {
     width: 100%;
   }
 }
+
+
+/* فلتر السعر ومسح الفلاتر وعدد النتائج */
+.btn-clear-filters {
+  background: transparent;
+  color: var(--primary);
+  border: 1.5px solid var(--border);
+  padding: 0.6rem 1.1rem;
+  border-radius: var(--radius-full);
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-clear-filters:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.catalog-results-count {
+  margin-top: 0.9rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+/* اختيار المقاس من كارت المنتج وزر واتساب أوضح */
+.card-size-label {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-top: 0.4rem;
+}
+
+.card-size-select {
+  width: 100%;
+  padding: 0.55rem 0.9rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  outline: none;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+}
+
+.card-size-select:focus {
+  border-color: var(--accent);
+}
+
+.btn-whatsapp-direct {
+  width: auto;
+  height: auto;
+  padding: 0.7rem 1rem;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn-whatsapp-direct:hover {
+  transform: none;
+}
+
+.no-products-found .btn-clear-filters {
+  margin-top: 1rem;
+}

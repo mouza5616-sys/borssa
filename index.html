@@ -319,7 +319,24 @@
               <option value="discount">أكبر نسبة خصم</option>
             </select>
           </div>
+
+          <div class="sort-box price-box">
+            <label for="catalogPriceSelect"><i class="fas fa-tag"></i> السعر:</label>
+            <select id="catalogPriceSelect">
+              <option value="all">كل الأسعار</option>
+              <option value="under-500">أقل من 500 جنيه</option>
+              <option value="500-1000">500 - 1000 جنيه</option>
+              <option value="1000-2000">1000 - 2000 جنيه</option>
+              <option value="over-2000">أكتر من 2000 جنيه</option>
+            </select>
+          </div>
+
+          <button class="btn-clear-filters" id="clearFiltersBtn" type="button" hidden>
+            <i class="fas fa-times"></i> مسح الفلاتر
+          </button>
         </div>
+
+        <p class="catalog-results-count" id="catalogResultsCount" aria-live="polite"></p>
       </div>
 
       <!-- شبكة بطاقات المنتجات -->

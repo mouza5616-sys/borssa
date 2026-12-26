@@ -12,6 +12,7 @@ let wishlist = [];
 let activeCategory = 'all';
 let searchQuery = '';
 let sortBy = 'featured';
+let priceRange = 'all';
 let activeCoupon = null;
 let selectedGovernorate = 'cairo';
 let selectedPaymentMethod = 'cash';
@@ -145,6 +146,18 @@ function saveWishlist() {
 // --------------------------------------------------------------------------
 // عرض المنتجات والفلترة والبحث (Catalog & Filters)
 // --------------------------------------------------------------------------
+// توحيد الحروف العربية عشان البحث يلاقي النتيجة مهما اتكتبت (ة/ه، ي/ى، أ/ا)
+function normalizeArabicText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .trim();
+}
+
 function getFilteredProducts() {
   let list = [...BORSSA_PRODUCTS];
 
@@ -153,14 +166,27 @@ function getFilteredProducts() {
     list = list.filter(p => p.category === activeCategory);
   }
 
-  // فلترة حسب البحث
-  const cleanSearch = sanitizeInputText(searchQuery, 80).toLowerCase();
+  // فلترة حسب نطاق السعر
+  if (priceRange === 'under-500') {
+    list = list.filter(p => p.price < 500);
+  } else if (priceRange === '500-1000') {
+    list = list.filter(p => p.price >= 500 && p.price <= 1000);
+  } else if (priceRange === '1000-2000') {
+    list = list.filter(p => p.price > 1000 && p.price <= 2000);
+  } else if (priceRange === 'over-2000') {
+    list = list.filter(p => p.price > 2000);
+  }
+
+  // فلترة حسب البحث: الاسم والوصف والخامة والقسم والمقاسات والألوان
+  const cleanSearch = normalizeArabicText(sanitizeInputText(searchQuery, 80));
   if (cleanSearch) {
-    list = list.filter(p =>
-      p.name.toLowerCase().includes(cleanSearch) ||
-      p.description.toLowerCase().includes(cleanSearch) ||
-      p.material.toLowerCase().includes(cleanSearch)
-    );
+    list = list.filter(p => {
+      const haystack = normalizeArabicText([
+        p.name, p.description, p.material, getCategoryName(p.category),
+        ...(p.sizes || []), ...(p.colors || []), ...(p.features || [])
+      ].join(' '));
+      return cleanSearch.split(/\s+/).every(word => haystack.includes(word));
+    });
   }
 
   // الترتيب
@@ -177,11 +203,39 @@ function getFilteredProducts() {
   return list;
 }
 
+function clearCatalogFilters() {
+  activeCategory = 'all';
+  searchQuery = '';
+  sortBy = 'featured';
+  priceRange = 'all';
+  document.querySelectorAll('.category-tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.category === 'all');
+  });
+  const searchInput = document.getElementById('catalogSearchInput');
+  if (searchInput) searchInput.value = '';
+  const sortSelect = document.getElementById('catalogSortSelect');
+  if (sortSelect) sortSelect.value = 'featured';
+  const priceSelect = document.getElementById('catalogPriceSelect');
+  if (priceSelect) priceSelect.value = 'all';
+  renderProducts();
+}
+
 function renderProducts() {
   const container = document.getElementById('productsGrid');
   if (!container) return;
 
   const products = getFilteredProducts();
+
+  const countEl = document.getElementById('catalogResultsCount');
+  if (countEl) {
+    countEl.textContent = products.length === BORSSA_PRODUCTS.length
+      ? `عرض كل المنتجات (${products.length} منتج)`
+      : `عرض ${products.length} من ${BORSSA_PRODUCTS.length} منتج`;
+  }
+  const clearBtn = document.getElementById('clearFiltersBtn');
+  if (clearBtn) {
+    clearBtn.hidden = !(activeCategory !== 'all' || searchQuery || priceRange !== 'all' || sortBy !== 'featured');
+  }
 
   if (products.length === 0) {
     container.innerHTML = `
@@ -189,6 +243,9 @@ function renderProducts() {
         <i class="fas fa-box-open"></i>
         <h3>لم يتم العثور على منتجات مطابقة للبحث</h3>
         <p>جرب البحث بكلمات أخرى أو تصفح باقي الأقسام</p>
+        <button class="btn-clear-filters" type="button" onclick="clearCatalogFilters()">
+          <i class="fas fa-times"></i> مسح الفلاتر وعرض الكل
+        </button>
       </div>
     `;
     return;
@@ -236,12 +293,18 @@ function renderProducts() {
             ${discountPill}
           </div>
 
+          ${(product.sizes && product.sizes.length > 1) ? `
+          <label class="card-size-label" for="cardSize-${product.id}">المقاس:</label>
+          <select class="card-size-select" id="cardSize-${product.id}" aria-label="اختيار مقاس ${sanitize(product.name)}">
+            ${product.sizes.map(size => `<option value="${sanitize(size)}">${sanitize(size)}</option>`).join('')}
+          </select>` : ''}
+
           <div class="product-card-actions">
             <button class="btn-add-cart" type="button" onclick="quickAddToCart('${product.id}')">
               <i class="fas fa-cart-plus"></i> أضف للسلة
             </button>
-            <button class="btn-whatsapp-direct" type="button" onclick="orderViaWhatsApp('${product.id}')" title="طلب مباشر عبر واتساب" aria-label="واتساب">
-              <i class="fab fa-whatsapp"></i>
+            <button class="btn-whatsapp-direct" type="button" onclick="orderViaWhatsApp('${product.id}')" title="طلب مباشر عبر واتساب" aria-label="طلب ${sanitize(product.name)} عبر واتساب">
+              <i class="fab fa-whatsapp"></i> اطلب واتساب
             </button>
           </div>
         </div>
@@ -275,10 +338,11 @@ function quickAddToCart(productId) {
   const product = BORSSA_PRODUCTS.find(p => p.id === productId);
   if (!product) return;
 
-  const defaultSize = product.sizes && product.sizes.length > 0 ? product.sizes[0] : 'مقاس قياسي';
+  const sizeSelect = document.getElementById(`cardSize-${product.id}`);
+  const chosenSize = (sizeSelect && sizeSelect.value) || (product.sizes && product.sizes.length > 0 ? product.sizes[0] : 'مقاس قياسي');
   const defaultColor = product.colors && product.colors.length > 0 ? product.colors[0] : 'اللون المعروض';
 
-  addToCart(product.id, defaultSize, defaultColor, 1);
+  addToCart(product.id, chosenSize, defaultColor, 1);
 }
 
 function addToCart(productId, size, color, quantity = 1) {
@@ -670,8 +734,9 @@ function orderProductViaWhatsAppNow() {
 function orderViaWhatsApp(productId) {
   const product = BORSSA_PRODUCTS.find(p => p.id === productId);
   if (!product) return;
-  const defaultSize = product.sizes && product.sizes.length > 0 ? product.sizes[0] : '';
-  const msg = `مرحباً بورصة للمفروشات، أريد طلب:\n*${product.name}*\n• السعر: ${formatCurrency(product.price)}\n• المقاس: ${defaultSize}\n\nبرجاء تأكيد التوافر والتفاصيل. شكراً لكم!`;
+  const sizeSelect = document.getElementById(`cardSize-${product.id}`);
+  const chosenSize = (sizeSelect && sizeSelect.value) || (product.sizes && product.sizes.length > 0 ? product.sizes[0] : '');
+  const msg = `مرحباً بورصة للمفروشات، أريد طلب:\n*${product.name}*\n• المقاس: ${chosenSize}\n• السعر: ${formatCurrency(product.price)}\n\nبرجاء تأكيد التوافر والتفاصيل. شكراً لكم!`;
   const url = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
 }
@@ -1024,6 +1089,14 @@ document.addEventListener('DOMContentLoaded', () => {
     sortBy = e.target.value;
     renderProducts();
   });
+
+  const priceSelect = document.getElementById('catalogPriceSelect');
+  priceSelect?.addEventListener('change', (e) => {
+    priceRange = e.target.value;
+    renderProducts();
+  });
+
+  document.getElementById('clearFiltersBtn')?.addEventListener('click', clearCatalogFilters);
 
   const govSelect = document.getElementById('checkoutGov');
   govSelect?.addEventListener('change', (e) => {
