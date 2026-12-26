@@ -19,8 +19,18 @@
   <meta property="og:title" content="بورصة للمفروشات | كل اللي بتحلمي بيه هتلاقيه"/>
   <meta property="og:description" content="أقوى عروض المفروشات وحافظات السجاد والبطاطين وأطقم العرائس في مصر مع معاينة قبل الاستلام."/>
   <meta property="og:type" content="website"/>
+  <meta property="og:locale" content="ar_EG"/>
+  <meta property="og:site_name" content="بورصة للمفروشات"/>
+  <meta property="og:image" content="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&amp;fit=crop&amp;w=1200&amp;q=80"/>
+  <meta property="og:image:alt" content="مفروشات وأطقم سرير من بورصة للمفروشات"/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="بورصة للمفروشات | كل اللي بتحلمي بيه هتلاقيه"/>
+  <meta name="twitter:description" content="أقوى عروض المفروشات وحافظات السجاد والبطاطين وأطقم العرائس في مصر مع معاينة قبل الاستلام."/>
+  <meta name="twitter:image" content="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&amp;fit=crop&amp;w=1200&amp;q=80"/>
+  <meta name="robots" content="index, follow"/>
 
   <!-- Google Fonts -->
+  <link rel="preconnect" href="https://images.unsplash.com"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet"/>
@@ -32,6 +42,7 @@
   <link rel="stylesheet" href="css/style.css"/>
 </head>
 <body>
+  <a class="skip-link" href="#catalog">تخطي إلى كتالوج المنتجات</a>
 
   <!-- شريط الإعلانات الترويجي العلوي -->
   <div class="announcement-bar">
@@ -93,7 +104,7 @@
         </button>
 
         <!-- زر القائمة للهواتف -->
-        <button class="mobile-toggle" id="mobileToggle" aria-label="فتح القائمة" type="button">
+        <button class="mobile-toggle" id="mobileToggle" aria-label="فتح القائمة" aria-expanded="false" aria-controls="navMenu" type="button">
           <i class="fas fa-bars"></i>
         </button>
       </div>
@@ -147,7 +158,7 @@
 
         <div class="hero-card-preview">
           <div class="hero-main-card">
-            <img src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80" alt="مفروشات بورصة"/>
+            <img src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80" alt="مفروشات وأطقم سرير من بورصة للمفروشات" fetchpriority="high" decoding="async"/>
           </div>
           <div class="hero-card-floating-badge">
             <i class="fas fa-shield-check"></i>
@@ -244,7 +255,7 @@
 
         <!-- بطاقة العرض البارز -->
         <div class="deal-card-highlight">
-          <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80" alt="بكج جهاز العروسة الماسي"/>
+          <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80" alt="بكج جهاز العروسة الماسي" loading="lazy" decoding="async"/>
           <div class="deal-card-info">
             <span class="save-pill">وفر 2250 جنيه</span>
             <h3>بكج جهاز العروسة الماسي المتكامل (18 قطعة)</h3>
@@ -279,25 +290,25 @@
       <div class="filter-bar">
         <!-- التبويبات -->
         <div class="categories-tabs">
-          <button class="category-tab active" data-category="all" type="button">
+          <button class="category-tab active" data-category="all" type="button" aria-pressed="true">
             <i class="fas fa-th-large"></i> جميع المنتجات
           </button>
-          <button class="category-tab" data-category="carpet-covers" type="button">
+          <button class="category-tab" data-category="carpet-covers" type="button" aria-pressed="false">
             <i class="fas fa-rug"></i> حافظات السجاد
           </button>
-          <button class="category-tab" data-category="blankets-quilts" type="button">
+          <button class="category-tab" data-category="blankets-quilts" type="button" aria-pressed="false">
             <i class="fas fa-bed"></i> البطاطين والألحفة
           </button>
-          <button class="category-tab" data-category="bed-sheets" type="button">
+          <button class="category-tab" data-category="bed-sheets" type="button" aria-pressed="false">
             <i class="fas fa-layer-group"></i> الملايات والمفارش
           </button>
-          <button class="category-tab" data-category="bridal-sets" type="button">
+          <button class="category-tab" data-category="bridal-sets" type="button" aria-pressed="false">
             <i class="fas fa-crown"></i> أطقم العرائس الفاخرة
           </button>
-          <button class="category-tab" data-category="pillows-toppers" type="button">
+          <button class="category-tab" data-category="pillows-toppers" type="button" aria-pressed="false">
             <i class="fas fa-feather"></i> المخدات وواقي المرتبة
           </button>
-          <button class="category-tab" data-category="towels" type="button">
+          <button class="category-tab" data-category="towels" type="button" aria-pressed="false">
             <i class="fas fa-bath"></i> الفوط والبشاكير
           </button>
         </div>
@@ -306,7 +317,7 @@
         <div class="filter-actions-row">
           <div class="search-box">
             <i class="fas fa-search"></i>
-            <input type="text" id="catalogSearchInput" placeholder="ابحث عن اسم المنتج، الخامة، أو المقاس..." maxlength="80"/>
+            <input type="search" id="catalogSearchInput" placeholder="ابحث عن اسم المنتج، الخامة، أو المقاس..." maxlength="80" aria-label="البحث في المنتجات بالاسم أو الخامة أو المقاس"/>
           </div>
 
           <div class="sort-box">
@@ -343,6 +354,19 @@
       <div class="products-grid" id="productsGrid">
         <!-- سيتم تحميل المنتجات ديناميكياً بواسطة JavaScript -->
       </div>
+    </div>
+  </section>
+
+  <!-- آخر ما شاهدته (Recently Viewed) -->
+  <section id="recentlyViewedSection" class="recently-viewed-section" aria-labelledby="recentlyViewedTitle" hidden>
+    <div class="container">
+      <div class="recently-viewed-header">
+        <h2 id="recentlyViewedTitle"><i class="fas fa-history" aria-hidden="true"></i> آخر ما شاهدته</h2>
+        <button class="btn-clear-filters" id="clearRecentlyViewedBtn" type="button">
+          <i class="fas fa-times" aria-hidden="true"></i> مسح السجل
+        </button>
+      </div>
+      <div class="recently-viewed-grid" id="recentlyViewedGrid"></div>
     </div>
   </section>
 
@@ -551,7 +575,7 @@
 
       <div class="faq-container">
         <div class="faq-item active">
-          <button class="faq-question" type="button">
+          <button class="faq-question" type="button" aria-expanded="true">
             <span>هل يمكنني معاينة وفتح المنتجات قبل الدفع للمندوب؟</span>
             <i class="fas fa-chevron-down"></i>
           </button>
@@ -561,7 +585,7 @@
         </div>
 
         <div class="faq-item">
-          <button class="faq-question" type="button">
+          <button class="faq-question" type="button" aria-expanded="false">
             <span>كم تستغرق مدة الشحن والتوصيل للمحافظات؟</span>
             <i class="fas fa-chevron-down"></i>
           </button>
@@ -571,7 +595,7 @@
         </div>
 
         <div class="faq-item">
-          <button class="faq-question" type="button">
+          <button class="faq-question" type="button" aria-expanded="false">
             <span>ما هي سياسة الاستبدال والاسترجاع؟</span>
             <i class="fas fa-chevron-down"></i>
           </button>
@@ -581,7 +605,7 @@
         </div>
 
         <div class="faq-item">
-          <button class="faq-question" type="button">
+          <button class="faq-question" type="button" aria-expanded="false">
             <span>هل حافظات السجاد تنزلق على السيراميك؟</span>
             <i class="fas fa-chevron-down"></i>
           </button>
@@ -591,7 +615,7 @@
         </div>
 
         <div class="faq-item">
-          <button class="faq-question" type="button">
+          <button class="faq-question" type="button" aria-expanded="false">
             <span>ما هي طرق الدفع المتاحة لديكم؟</span>
             <i class="fas fa-chevron-down"></i>
           </button>
@@ -727,7 +751,7 @@
   </footer>
 
   <!-- درج سلة التسوق المنزلق (Slide-over Cart Drawer) -->
-  <div class="cart-drawer" id="cartDrawer">
+  <div class="cart-drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-label="سلة التسوق">
     <div class="drawer-overlay" onclick="closeCartDrawer()"></div>
     <div class="drawer-panel">
       <div class="drawer-header">
@@ -781,7 +805,7 @@
   </div>
 
   <!-- نافذة إتمام الطلب (Checkout Modal) -->
-  <div class="modal-wrapper" id="checkoutModal">
+  <div class="modal-wrapper" id="checkoutModal" role="dialog" aria-modal="true" aria-label="إتمام الطلب">
     <div class="modal-card checkout-card">
       <button class="modal-close-btn" onclick="closeCheckoutModal()" aria-label="إغلاق" type="button">
         <i class="fas fa-times"></i>
@@ -876,7 +900,7 @@
   </div>
 
   <!-- نافذة العرض السريع (Quick View Modal) -->
-  <div class="modal-wrapper" id="quickViewModal">
+  <div class="modal-wrapper" id="quickViewModal" role="dialog" aria-modal="true" aria-label="العرض السريع للمنتج">
     <div class="modal-card">
       <button class="modal-close-btn" onclick="closeQuickView()" aria-label="إغلاق" type="button">
         <i class="fas fa-times"></i>
@@ -888,7 +912,7 @@
   </div>
 
   <!-- نافذة المفضلة (Wishlist Modal) -->
-  <div class="modal-wrapper" id="wishlistModal">
+  <div class="modal-wrapper" id="wishlistModal" role="dialog" aria-modal="true" aria-label="قائمة المنتجات المفضلة">
     <div class="modal-card" style="max-width:850px;padding:2rem;">
       <button class="modal-close-btn" onclick="closeWishlistModal()" aria-label="إغلاق" type="button">
         <i class="fas fa-times"></i>
@@ -927,16 +951,16 @@
       <i class="fas fa-th-large"></i>
       <span>المنتجات</span>
     </a>
-    <div class="mobile-nav-item" onclick="openWishlistModal()">
-      <i class="far fa-heart"></i>
+    <button class="mobile-nav-item" type="button" onclick="openWishlistModal()" aria-label="فتح قائمة المفضلة">
+      <i class="far fa-heart" aria-hidden="true"></i>
       <span>المفضلة</span>
       <span class="badge-count wishlist-count-badge" style="top:-6px;right:6px;width:17px;height:17px;font-size:0.65rem;">0</span>
-    </div>
-    <div class="mobile-nav-item" onclick="openCartDrawer()">
-      <i class="fas fa-shopping-bag"></i>
+    </button>
+    <button class="mobile-nav-item" type="button" onclick="openCartDrawer()" aria-label="فتح سلة التسوق">
+      <i class="fas fa-shopping-bag" aria-hidden="true"></i>
       <span>السلة</span>
       <span class="badge-count cart-count-badge" style="top:-6px;right:6px;width:17px;height:17px;font-size:0.65rem;">0</span>
-    </div>
+    </button>
     <a href="https://wa.me/201555560928" target="_blank" rel="noopener noreferrer" class="mobile-nav-item" style="color:#25d366;">
       <i class="fab fa-whatsapp"></i>
       <span>واتساب</span>
@@ -944,10 +968,10 @@
   </div>
 
   <!-- حاوية إشعارات التوست (Toast Container) -->
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="false"></div>
 
   <!-- استدعاء ملفات الجافاسكريبت -->
-  <script src="js/products.js"></script>
-  <script src="js/borssa.js"></script>
+  <script src="js/products.js" defer></script>
+  <script src="js/borssa.js" defer></script>
 </body>
 </html>

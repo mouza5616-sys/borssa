@@ -6,9 +6,13 @@
 // المفاتيح والمتغيرات العامة
 const STORAGE_CART_KEY = 'borssa_cart_v2';
 const STORAGE_WISHLIST_KEY = 'borssa_wishlist_v2';
+const STORAGE_RECENTLY_VIEWED_KEY = 'borssa_recently_viewed_v1';
+const RECENTLY_VIEWED_LIMIT = 8;
 
 let cart = [];
 let wishlist = [];
+let recentlyViewed = [];
+let lastFocusedElement = null;
 let activeCategory = 'all';
 let searchQuery = '';
 let sortBy = 'featured';
@@ -78,6 +82,21 @@ function showToast(message, type = 'success') {
   }, 3500);
 }
 
+// فتح/إغلاق النوافذ مع إدارة التركيز لقارئات الشاشة ولوحة المفاتيح
+function rememberFocus() { lastFocusedElement = document.activeElement; }
+function restoreFocus() {
+  if (lastFocusedElement && document.contains(lastFocusedElement)) lastFocusedElement.focus();
+  lastFocusedElement = null;
+}
+function focusFirstIn(container) {
+  const el = container?.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+  el?.focus();
+}
+function syncBodyScrollLock() {
+  const anyOpen = document.querySelector('.modal-wrapper.open, .cart-drawer.open');
+  document.body.classList.toggle('modal-open', Boolean(anyOpen));
+}
+
 // --------------------------------------------------------------------------
 // إدارة التخزين المحلي والتحقق الأمني من سلامة البيانات (Tamper-Proof Storage)
 // --------------------------------------------------------------------------
@@ -118,10 +137,18 @@ function loadState() {
         wishlist = parsed.filter(id => typeof id === 'string' && BORSSA_PRODUCTS.some(p => p.id === id));
       }
     }
+    const storedRecent = localStorage.getItem(STORAGE_RECENTLY_VIEWED_KEY);
+    if (storedRecent) {
+      const parsed = JSON.parse(storedRecent);
+      if (Array.isArray(parsed)) {
+        recentlyViewed = [...new Set(parsed.filter(id => typeof id === 'string' && BORSSA_PRODUCTS.some(p => p.id === id)))].slice(0, RECENTLY_VIEWED_LIMIT);
+      }
+    }
   } catch (e) {
     console.warn('Security validation reset invalid storage state:', e);
     cart = [];
     wishlist = [];
+    recentlyViewed = [];
   }
 }
 
@@ -141,6 +168,50 @@ function saveWishlist() {
     console.warn('Error saving wishlist to storage:', e);
   }
   updateWishlistUI();
+}
+
+function saveRecentlyViewed() {
+  try { localStorage.setItem(STORAGE_RECENTLY_VIEWED_KEY, JSON.stringify(recentlyViewed)); }
+  catch (e) { console.warn('Error saving recently viewed:', e); }
+  renderRecentlyViewed();
+}
+
+function recordRecentlyViewed(productId) {
+  recentlyViewed = [productId, ...recentlyViewed.filter(id => id !== productId)].slice(0, RECENTLY_VIEWED_LIMIT);
+  saveRecentlyViewed();
+}
+
+function clearRecentlyViewed() {
+  recentlyViewed = [];
+  saveRecentlyViewed();
+  showToast('تم مسح سجل آخر ما شاهدته', 'info');
+}
+
+function renderRecentlyViewed() {
+  const section = document.getElementById('recentlyViewedSection');
+  const grid = document.getElementById('recentlyViewedGrid');
+  if (!section || !grid) return;
+  const items = recentlyViewed.map(id => BORSSA_PRODUCTS.find(p => p.id === id)).filter(Boolean);
+  section.hidden = items.length === 0;
+  grid.innerHTML = items.map(p => `
+    <article class="recently-viewed-card">
+      <button class="recently-viewed-img-btn" type="button" onclick="openQuickView('${p.id}')" aria-label="عرض سريع: ${sanitize(p.name)}">
+        <img src="${p.image}" alt="${sanitize(p.name)}" loading="lazy" decoding="async"
+             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+      </button>
+      <div class="recently-viewed-info">
+        <h3>${sanitize(p.name)}</h3>
+        <span class="current-price">${formatCurrency(p.price)}</span>
+        <div class="recently-viewed-actions">
+          <button class="btn-add-cart" type="button" onclick="quickAddToCart('${p.id}')"><i class="fas fa-cart-plus" aria-hidden="true"></i> أضف للسلة</button>
+          <button class="product-wishlist-btn recently-wishlist-btn ${wishlist.includes(p.id) ? 'active' : ''}" type="button"
+                  onclick="toggleWishlist('${p.id}')" aria-pressed="${wishlist.includes(p.id)}"
+                  aria-label="${wishlist.includes(p.id) ? 'إزالة' : 'إضافة'} ${sanitize(p.name)} ${wishlist.includes(p.id) ? 'من' : 'إلى'} المفضلة">
+            <i class="${wishlist.includes(p.id) ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </article>`).join('');
 }
 
 // --------------------------------------------------------------------------
@@ -209,7 +280,9 @@ function clearCatalogFilters() {
   sortBy = 'featured';
   priceRange = 'all';
   document.querySelectorAll('.category-tab').forEach(tab => {
-    tab.classList.toggle('active', tab.dataset.category === 'all');
+    const isActive = tab.dataset.category === 'all';
+    tab.classList.toggle('active', isActive);
+    tab.setAttribute('aria-pressed', String(isActive));
   });
   const searchInput = document.getElementById('catalogSearchInput');
   if (searchInput) searchInput.value = '';
@@ -264,24 +337,25 @@ function renderProducts() {
                 onclick="toggleWishlist('${product.id}')" 
                 title="${isWishlisted ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}"
                 type="button"
-                aria-label="المفضلة">
-          <i class="${isWishlisted ? 'fas' : 'far'} fa-heart"></i>
+                aria-pressed="${isWishlisted}"
+                aria-label="${isWishlisted ? 'إزالة' : 'إضافة'} ${sanitize(product.name)} ${isWishlisted ? 'من' : 'إلى'} المفضلة">
+          <i class="${isWishlisted ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i>
         </button>
         
-        <div class="product-img-wrapper" onclick="openQuickView('${product.id}')">
-          <img src="${product.image}" alt="${sanitize(product.name)}" loading="lazy" 
+        <div class="product-img-wrapper">
+          <img src="${product.image}" alt="${sanitize(product.name)}" loading="lazy" decoding="async"
                onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
           <div class="product-quick-view-overlay">
-            <button class="quick-view-btn" type="button"><i class="fas fa-eye"></i> نظرة سريعة</button>
+            <button class="quick-view-btn" type="button" onclick="openQuickView('${product.id}')" aria-label="نظرة سريعة على ${sanitize(product.name)}"><i class="fas fa-eye" aria-hidden="true"></i> نظرة سريعة</button>
           </div>
         </div>
 
         <div class="product-content">
           <span class="product-cat-tag">${sanitize(getCategoryName(product.category))}</span>
-          <h3 class="product-title" onclick="openQuickView('${product.id}')">${sanitize(product.name)}</h3>
+          <h3 class="product-title"><button class="product-title-btn" type="button" onclick="openQuickView('${product.id}')">${sanitize(product.name)}</button></h3>
           
-          <div class="product-rating">
-            <span class="rating-stars">
+          <div class="product-rating" role="img" aria-label="التقييم ${product.rating} من 5، ${product.reviewsCount} تقييم">
+            <span class="rating-stars" aria-hidden="true">
               ${renderStars(product.rating)}
             </span>
             <span class="rating-count">(${product.reviewsCount} تقييم)</span>
@@ -485,7 +559,7 @@ function updateCartUI() {
 
   drawerBody.innerHTML = cart.map((item, index) => `
     <div class="cart-item-card">
-      <img src="${item.image}" alt="${sanitize(item.name)}" class="cart-item-img" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+      <img src="${item.image}" alt="${sanitize(item.name)}" class="cart-item-img" loading="lazy" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
       <div class="cart-item-details">
         <h4 class="cart-item-title">${sanitize(item.name)}</h4>
         <div class="cart-item-meta">${sanitize(item.size)} • ${sanitize(item.color)}</div>
@@ -519,12 +593,19 @@ function updateCartUI() {
 
 function openCartDrawer() {
   const drawer = document.getElementById('cartDrawer');
-  if (drawer) drawer.classList.add('open');
+  if (!drawer || drawer.classList.contains('open')) return;
+  rememberFocus();
+  drawer.classList.add('open');
+  syncBodyScrollLock();
+  focusFirstIn(drawer);
 }
 
 function closeCartDrawer() {
   const drawer = document.getElementById('cartDrawer');
-  if (drawer) drawer.classList.remove('open');
+  if (!drawer || !drawer.classList.contains('open')) return;
+  drawer.classList.remove('open');
+  syncBodyScrollLock();
+  restoreFocus();
 }
 
 // --------------------------------------------------------------------------
@@ -545,6 +626,7 @@ function toggleWishlist(productId) {
 
   saveWishlist();
   renderProducts();
+  renderRecentlyViewed();
 }
 
 function updateWishlistUI() {
@@ -556,6 +638,7 @@ function openWishlistModal() {
   const modal = document.getElementById('wishlistModal');
   const body = document.getElementById('wishlistModalBody');
   if (!modal || !body) return;
+  rememberFocus();
 
   if (wishlist.length === 0) {
     body.innerHTML = `
@@ -571,8 +654,10 @@ function openWishlistModal() {
       <div class="products-grid" style="grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:1.2rem;">
         ${items.map(p => `
           <div class="product-card">
-            <div class="product-img-wrapper" style="height:170px;" onclick="closeWishlistModal();openQuickView('${p.id}')">
-              <img src="${p.image}" alt="${sanitize(p.name)}"/>
+            <div class="product-img-wrapper" style="height:170px;">
+              <button class="recently-viewed-img-btn" type="button" onclick="closeWishlistModal();openQuickView('${p.id}')" aria-label="عرض سريع: ${sanitize(p.name)}">
+                <img src="${p.image}" alt="${sanitize(p.name)}" loading="lazy" decoding="async"/>
+              </button>
             </div>
             <div class="product-content" style="padding:1rem;">
               <h4 class="product-title" style="font-size:0.95rem;">${sanitize(p.name)}</h4>
@@ -590,11 +675,16 @@ function openWishlistModal() {
   }
 
   modal.classList.add('open');
+  syncBodyScrollLock();
+  focusFirstIn(modal);
 }
 
 function closeWishlistModal() {
   const modal = document.getElementById('wishlistModal');
-  if (modal) modal.classList.remove('open');
+  if (!modal || !modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  syncBodyScrollLock();
+  restoreFocus();
 }
 
 // --------------------------------------------------------------------------
@@ -617,6 +707,8 @@ function openQuickView(productId) {
   const modal = document.getElementById('quickViewModal');
   const body = document.getElementById('quickViewModalBody');
   if (!modal || !body) return;
+  rememberFocus();
+  recordRecentlyViewed(product.id);
 
   const discountPill = product.originalPrice ? `<span class="save-pill">وفر ${product.discount}%</span>` : '';
   const oldPriceHtml = product.originalPrice ? `<span class="old-price">${formatCurrency(product.originalPrice)}</span>` : '';
@@ -624,7 +716,7 @@ function openQuickView(productId) {
   body.innerHTML = `
     <div class="quick-view-grid">
       <div class="quick-view-gallery">
-        <img id="qvMainImage" src="${product.image}" alt="${sanitize(product.name)}" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+        <img id="qvMainImage" src="${product.image}" alt="${sanitize(product.name)}" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
       </div>
       <div class="quick-view-details">
         <span class="product-cat-tag">${sanitize(getCategoryName(product.category))}</span>
@@ -652,23 +744,28 @@ function openQuickView(productId) {
           <span style="font-size:0.9rem;color:var(--text-main);">${sanitize(product.material)}</span>
         </div>
 
+        ${(product.features && product.features.length) ? `
+        <ul class="quick-view-features">
+          ${product.features.map(f => `<li><i class="fas fa-check-circle" aria-hidden="true"></i> ${sanitize(f)}</li>`).join('')}
+        </ul>` : ''}
+
         <!-- اختيار المقاس -->
-        <span class="selector-label">المقاس المطلوب:</span>
-        <div class="options-pills" id="qvSizesContainer">
+        <span class="selector-label" id="qvSizeLabel">المقاس المطلوب:</span>
+        <div class="options-pills" id="qvSizesContainer" role="group" aria-labelledby="qvSizeLabel">
           ${product.sizes.map((size, idx) => `
-            <div class="option-pill ${idx === 0 ? 'selected' : ''}" onclick="selectQuickViewOption('size', '${size}', this)">
+            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" onclick="selectQuickViewOption('size', '${size}', this)">
               ${sanitize(size)}
-            </div>
+            </button>
           `).join('')}
         </div>
 
         <!-- اختيار اللون -->
-        <span class="selector-label">اللون المفضل:</span>
-        <div class="options-pills" id="qvColorsContainer">
+        <span class="selector-label" id="qvColorLabel">اللون المفضل:</span>
+        <div class="options-pills" id="qvColorsContainer" role="group" aria-labelledby="qvColorLabel">
           ${product.colors.map((color, idx) => `
-            <div class="option-pill ${idx === 0 ? 'selected' : ''}" onclick="selectQuickViewOption('color', '${color}', this)">
+            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" onclick="selectQuickViewOption('color', '${color}', this)">
               ${sanitize(color)}
-            </div>
+            </button>
           `).join('')}
         </div>
 
@@ -685,7 +782,14 @@ function openQuickView(productId) {
           </button>
 
           <button class="btn" type="button" style="background:#25d366;color:#ffffff;" onclick="orderProductViaWhatsAppNow()">
-            <i class="fab fa-whatsapp"></i> طلب فوري
+            <i class="fab fa-whatsapp" aria-hidden="true"></i> طلب فوري
+          </button>
+
+          <button class="btn quick-view-wishlist-btn ${wishlist.includes(product.id) ? 'active' : ''}" type="button"
+                  aria-pressed="${wishlist.includes(product.id)}"
+                  aria-label="${wishlist.includes(product.id) ? 'إزالة' : 'إضافة'} ${sanitize(product.name)} ${wishlist.includes(product.id) ? 'من' : 'إلى'} المفضلة"
+                  onclick="toggleWishlist('${product.id}');openQuickViewRefreshWishlist(this)">
+            <i class="${wishlist.includes(product.id) ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i> المفضلة
           </button>
         </div>
       </div>
@@ -693,23 +797,37 @@ function openQuickView(productId) {
   `;
 
   modal.classList.add('open');
+  syncBodyScrollLock();
+  focusFirstIn(modal);
+}
+
+function openQuickViewRefreshWishlist(button) {
+  if (!currentQuickViewProduct) return;
+  const active = wishlist.includes(currentQuickViewProduct.id);
+  button.classList.toggle('active', active);
+  button.setAttribute('aria-pressed', String(active));
+  button.innerHTML = `<i class="${active ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i> المفضلة`;
 }
 
 function closeQuickView() {
   const modal = document.getElementById('quickViewModal');
-  if (modal) modal.classList.remove('open');
+  if (!modal || !modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  syncBodyScrollLock();
   currentQuickViewProduct = null;
+  restoreFocus();
 }
 
 function selectQuickViewOption(type, value, element) {
   if (type === 'size') {
     quickViewSelectedSize = value;
-    document.querySelectorAll('#qvSizesContainer .option-pill').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('#qvSizesContainer .option-pill').forEach(el => { el.classList.remove('selected'); el.setAttribute('aria-pressed', 'false'); });
   } else if (type === 'color') {
     quickViewSelectedColor = value;
-    document.querySelectorAll('#qvColorsContainer .option-pill').forEach(el => el.classList.remove('selected'));
+    document.querySelectorAll('#qvColorsContainer .option-pill').forEach(el => { el.classList.remove('selected'); el.setAttribute('aria-pressed', 'false'); });
   }
   element.classList.add('selected');
+  element.setAttribute('aria-pressed', 'true');
 }
 
 function changeQuickViewQty(delta) {
@@ -765,12 +883,18 @@ function openCheckoutModal() {
   }
 
   updateCheckoutSummary();
+  rememberFocus();
   modal.classList.add('open');
+  syncBodyScrollLock();
+  focusFirstIn(modal);
 }
 
 function closeCheckoutModal() {
   const modal = document.getElementById('checkoutModal');
-  if (modal) modal.classList.remove('open');
+  if (!modal || !modal.classList.contains('open')) return;
+  modal.classList.remove('open');
+  syncBodyScrollLock();
+  restoreFocus();
 }
 
 function updateCheckoutSummary() {
@@ -990,10 +1114,14 @@ function initFaqAccordion() {
       const faqItem = button.parentElement;
       const isActive = faqItem.classList.contains('active');
 
-      document.querySelectorAll('.faq-item').forEach(item => item.classList.remove('active'));
+      document.querySelectorAll('.faq-item').forEach(item => {
+        item.classList.remove('active');
+        item.querySelector('.faq-question')?.setAttribute('aria-expanded', 'false');
+      });
 
       if (!isActive) {
         faqItem.classList.add('active');
+        button.setAttribute('aria-expanded', 'true');
       }
     });
   });
@@ -1016,12 +1144,15 @@ function initScrollAndNav() {
   const navMenu = document.getElementById('navMenu');
 
   mobileToggle?.addEventListener('click', () => {
-    navMenu?.classList.toggle('open');
+    const isOpen = navMenu?.classList.toggle('open');
+    mobileToggle.setAttribute('aria-expanded', String(Boolean(isOpen)));
+    mobileToggle.setAttribute('aria-label', isOpen ? 'إغلاق القائمة' : 'فتح القائمة');
   });
 
   document.querySelectorAll('nav a').forEach(link => {
     link.addEventListener('click', () => {
       navMenu?.classList.remove('open');
+      mobileToggle?.setAttribute('aria-expanded', 'false');
     });
   });
 }
@@ -1062,6 +1193,7 @@ function handleContactFormSubmit(event) {
 document.addEventListener('DOMContentLoaded', () => {
   loadState();
   renderProducts();
+  renderRecentlyViewed();
   updateCartUI();
   updateWishlistUI();
   initCountdownTimer();
@@ -1071,8 +1203,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // أحداث التبويبات والبحث والترتيب
   document.querySelectorAll('.category-tab').forEach(tab => {
     tab.addEventListener('click', () => {
-      document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.category-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-pressed', 'false'); });
       tab.classList.add('active');
+      tab.setAttribute('aria-pressed', 'true');
       activeCategory = tab.dataset.category || 'all';
       renderProducts();
     });
@@ -1097,6 +1230,24 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('clearFiltersBtn')?.addEventListener('click', clearCatalogFilters);
+  document.getElementById('clearRecentlyViewedBtn')?.addEventListener('click', clearRecentlyViewed);
+
+  // إغلاق النوافذ بزر Escape أو الضغط على الخلفية
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    closeQuickView();
+    closeWishlistModal();
+    closeCheckoutModal();
+    closeCartDrawer();
+  });
+  document.querySelectorAll('.modal-wrapper').forEach(modal => {
+    modal.addEventListener('click', (e) => {
+      if (e.target !== modal) return;
+      if (modal.id === 'quickViewModal') closeQuickView();
+      else if (modal.id === 'wishlistModal') closeWishlistModal();
+      else if (modal.id === 'checkoutModal') closeCheckoutModal();
+    });
+  });
 
   const govSelect = document.getElementById('checkoutGov');
   govSelect?.addEventListener('change', (e) => {
