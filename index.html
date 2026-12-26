@@ -38,6 +38,11 @@
   <!-- Font Awesome 6.4.0 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer"/>
 
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c2340'/%3E%3Ctext x='32' y='44' font-size='34' font-family='Arial' font-weight='bold' fill='%23d4af37' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E"/>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Store","name":"بورصة للمفروشات","telephone":"+201555560928","address":{"@type":"PostalAddress","streetAddress":"محور مؤسسة الزكاة - بجوار محطة عبد الله الرفاعي - حي المرج","addressLocality":"القاهرة","addressCountry":"EG"},"openingHours":"Sa-Th 10:00-23:00","paymentAccepted":"Cash, InstaPay, Credit Card","priceRange":"EGP"}
+  </script>
+
   <!-- Custom Stylesheet -->
   <link rel="stylesheet" href="css/style.css"/>
 </head>
@@ -111,6 +116,7 @@
     </div>
   </header>
 
+  <main id="mainContent">
   <!-- القسم الترحيبي الرئيسي (Hero Section) -->
   <section id="home" class="hero">
     <div class="container">
@@ -158,7 +164,7 @@
 
         <div class="hero-card-preview">
           <div class="hero-main-card">
-            <img src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80" alt="مفروشات وأطقم سرير من بورصة للمفروشات" fetchpriority="high" decoding="async"/>
+            <img src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80" alt="مفروشات وأطقم سرير من بورصة للمفروشات" fetchpriority="high" decoding="async" width="800" height="600"/>
           </div>
           <div class="hero-card-floating-badge">
             <i class="fas fa-shield-check"></i>
@@ -255,7 +261,7 @@
 
         <!-- بطاقة العرض البارز -->
         <div class="deal-card-highlight">
-          <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80" alt="بكج جهاز العروسة الماسي" loading="lazy" decoding="async"/>
+          <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80" alt="بكج جهاز العروسة الماسي" loading="lazy" decoding="async" width="800" height="600"/>
           <div class="deal-card-info">
             <span class="save-pill">وفر 2250 جنيه</span>
             <h3>بكج جهاز العروسة الماسي المتكامل (18 قطعة)</h3>
@@ -636,18 +642,18 @@
           <p style="color:var(--text-muted);font-size:0.95rem;">أرسل لنا رسالتك وسيتم الرد عليك فوراً عبر الواتساب من فريق خدمة عملاء بورصة</p>
         </div>
 
-        <form id="contactForm">
+        <form id="contactForm" novalidate>
           <div class="form-group">
             <label for="contactName">الاسم الكريم *</label>
-            <input type="text" id="contactName" placeholder="اكتب اسمك الكامل" maxlength="80" required/>
+            <input type="text" id="contactName" placeholder="اكتب اسمك الكامل" maxlength="80" required autocomplete="name" aria-describedby="contactNameError"/><p class="field-error" id="contactNameError" hidden></p>
           </div>
           <div class="form-group">
             <label for="contactPhone">رقم الهاتف / الواتساب *</label>
-            <input type="tel" id="contactPhone" placeholder="01xxxxxxxxx" maxlength="20" required/>
+            <input type="tel" id="contactPhone" placeholder="01xxxxxxxxx" maxlength="20" required autocomplete="tel" inputmode="tel" dir="ltr" aria-describedby="contactPhoneError"/><p class="field-error" id="contactPhoneError" hidden></p>
           </div>
           <div class="form-group">
             <label for="contactMessage">تفاصيل الرسالة أو الطلب *</label>
-            <textarea id="contactMessage" rows="4" placeholder="اكتب استفسارك هنا وسنتواصل معك..." maxlength="300" required></textarea>
+            <textarea id="contactMessage" rows="4" placeholder="اكتب استفسارك هنا وسنتواصل معك..." maxlength="300" required aria-describedby="contactMessageError"></textarea><p class="field-error" id="contactMessageError" hidden></p>
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;padding:0.9rem;">
             <i class="fab fa-whatsapp"></i> إرسال عبر واتساب مباشرة
@@ -656,6 +662,8 @@
       </div>
     </div>
   </section>
+
+  </main>
 
   <!-- الفوتر (Footer) -->
   <footer>
@@ -766,7 +774,7 @@
         <div class="progress-msg" id="freeShippingText">
           أضف منتجات للحصول على <strong>شحن مجاني!</strong>
         </div>
-        <div class="progress-bar-wrap">
+        <div class="progress-bar-wrap" role="progressbar" aria-label="التقدم نحو الشحن المجاني" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="freeShippingBar">
           <div class="progress-bar-fill" id="freeShippingProgress" style="width: 0%;"></div>
         </div>
       </div>
@@ -780,7 +788,7 @@
       <div class="drawer-footer">
         <!-- كود الخصم -->
         <div class="coupon-box">
-          <input type="text" id="couponInput" placeholder="كود الخصم (مثال: BORSSA10)" maxlength="20"/>
+          <label class="visually-hidden" for="couponInput">كود الخصم</label><input type="text" id="couponInput" placeholder="كود الخصم (مثال: BORSSA10)" maxlength="20" autocomplete="off" aria-describedby="couponFeedback"/><p class="coupon-feedback" id="couponFeedback" aria-live="polite"></p>
           <button class="btn-apply-coupon" type="button" onclick="applyCouponCode()">تطبيق</button>
         </div>
 
@@ -797,7 +805,8 @@
           <span id="cartDrawerTotal" style="color:var(--danger);">0 جنيه</span>
         </div>
 
-        <button class="btn-checkout-drawer" type="button" onclick="openCheckoutModal()">
+        <p class="cart-shipping-note"><i class="fas fa-truck-fast" aria-hidden="true"></i> الشحن بيتحسب حسب المحافظة في خطوة إتمام الطلب، والمعاينة متاحة قبل الدفع.</p>
+        <button class="btn-checkout-drawer" id="cartCheckoutBtn" type="button" onclick="openCheckoutModal()">
           <i class="fas fa-check-circle"></i> متابعة إتمام الطلب
         </button>
       </div>
@@ -814,6 +823,11 @@
       <div class="checkout-header">
         <h2>إتمام الطلب وتأكيد الفاتورة</h2>
         <p style="color:var(--text-muted);font-size:0.95rem;">املأ بياناتك وسيتم إنشاء فاتورة طلبك وتحويلك للواتساب للتأكيد فوراً</p>
+        <ol class="checkout-steps" aria-label="خطوات إتمام الطلب">
+          <li class="done"><span>1</span> السلة</li>
+          <li class="current" aria-current="step"><span>2</span> بيانات التوصيل</li>
+          <li><span>3</span> التأكيد على واتساب</li>
+        </ol>
       </div>
 
       <!-- ملخص العناصر المختصر -->
@@ -846,12 +860,12 @@
       <!-- نموذج البيانات -->
       <div class="form-group">
         <label for="checkoutName">الاسم الكامل *</label>
-        <input type="text" id="checkoutName" placeholder="أدخل اسمك الكريم" maxlength="80" required/>
+        <input type="text" id="checkoutName" placeholder="أدخل اسمك الكريم" maxlength="80" required autocomplete="name" aria-describedby="checkoutNameError"/><p class="field-error" id="checkoutNameError" hidden></p>
       </div>
 
       <div class="form-group">
         <label for="checkoutPhone">رقم الهاتف (واتساب) *</label>
-        <input type="tel" id="checkoutPhone" placeholder="01xxxxxxxxx (رقم هاتف مصري 11 رقم)" maxlength="20" required/>
+        <input type="tel" id="checkoutPhone" placeholder="01xxxxxxxxx (رقم هاتف مصري 11 رقم)" maxlength="20" required autocomplete="tel" inputmode="tel" dir="ltr" aria-describedby="checkoutPhoneError"/><p class="field-error" id="checkoutPhoneError" hidden></p>
       </div>
 
       <div class="form-group">
@@ -861,7 +875,7 @@
 
       <div class="form-group">
         <label for="checkoutAddress">العنوان بالتفصيل *</label>
-        <input type="text" id="checkoutAddress" placeholder="المنطقة، الشارع، رقم العمارة والدور، علامة مميزة" maxlength="200" required/>
+        <input type="text" id="checkoutAddress" placeholder="المنطقة، الشارع، رقم العمارة والدور، علامة مميزة" maxlength="200" required autocomplete="street-address" aria-describedby="checkoutAddressError"/><p class="field-error" id="checkoutAddressError" hidden></p>
       </div>
 
       <div class="form-group">
@@ -873,16 +887,16 @@
       <label style="font-weight:700;font-size:0.95rem;color:var(--primary);margin-bottom:0.6rem;display:block;">
         طريقة الدفع المفضلة:
       </label>
-      <div class="payment-cards-grid">
-        <div class="payment-select-card selected" onclick="selectPaymentMethod('cash', this)">
+      <div class="payment-cards-grid" role="radiogroup" aria-label="طريقة الدفع المفضلة">
+        <div class="payment-select-card selected" role="radio" tabindex="0" aria-checked="true" onclick="selectPaymentMethod('cash', this)">
           <i class="fas fa-hand-holding-usd"></i>
           <span>عند الاستلام (معاينة)</span>
         </div>
-        <div class="payment-select-card" onclick="selectPaymentMethod('instapay', this)">
+        <div class="payment-select-card" role="radio" tabindex="0" aria-checked="false" onclick="selectPaymentMethod('instapay', this)">
           <i class="fas fa-mobile-alt"></i>
           <span>إنستاباي / كاش</span>
         </div>
-        <div class="payment-select-card" onclick="selectPaymentMethod('card', this)">
+        <div class="payment-select-card" role="radio" tabindex="0" aria-checked="false" onclick="selectPaymentMethod('card', this)">
           <i class="fab fa-cc-visa"></i>
           <span>فيزا / فوري</span>
         </div>
@@ -893,7 +907,12 @@
         <strong>الدفع عند الاستلام مع المعاينة:</strong> يمكنك فتح الشحنة ومعاينة جودة وخامات المفروشات قبل تسليم المبلغ للمندوب.
       </div>
 
-      <button type="button" class="btn btn-primary" style="width:100%;padding:1rem;font-size:1.15rem;" onclick="submitCheckoutOrder()">
+      <div class="checkout-trust-row">
+        <span><i class="fas fa-eye" aria-hidden="true"></i> معاينة قبل الدفع</span>
+        <span><i class="fas fa-rotate-left" aria-hidden="true"></i> استبدال خلال 14 يوم</span>
+        <span><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> دفع عند الاستلام</span>
+      </div>
+      <button type="button" id="checkoutSubmitBtn" class="btn btn-primary" style="width:100%;padding:1rem;font-size:1.15rem;" onclick="submitCheckoutOrder()">
         <i class="fab fa-whatsapp"></i> تأكيد الطلب وإرسال الفاتورة عبر واتساب
       </button>
     </div>
@@ -969,6 +988,8 @@
 
   <!-- حاوية إشعارات التوست (Toast Container) -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript><div class="noscript-note">الموقع محتاج تفعيل الجافاسكريبت لعرض المنتجات والسلة. تقدر تطلب مباشرة على واتساب: <a href="https://wa.me/201555560928">01555560928</a></div></noscript>
 
   <!-- استدعاء ملفات الجافاسكريبت -->
   <script src="js/products.js" defer></script>

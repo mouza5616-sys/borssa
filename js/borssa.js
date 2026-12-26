@@ -57,6 +57,17 @@ function sanitizeInputText(value, maxLength = 200) {
     .slice(0, maxLength);
 }
 
+function setFieldError(field, message) {
+  if (!field) return;
+  const err = document.getElementById(field.id + 'Error');
+  field.setAttribute('aria-invalid', message ? 'true' : 'false');
+  field.classList.toggle('input-invalid', Boolean(message));
+  if (err) { err.textContent = message || ''; err.hidden = !message; }
+}
+function clearFieldErrorOnInput(field) {
+  field?.addEventListener('input', () => setFieldError(field, ''));
+}
+
 function showToast(message, type = 'success') {
   const container = document.getElementById('toastContainer');
   if (!container) return;
@@ -531,11 +542,13 @@ function updateCartUI() {
     const threshold = STORE_CONFIG.freeShippingThreshold;
     if (subtotal >= threshold) {
       freeShippingProgress.style.width = '100%';
+      document.getElementById('freeShippingBar')?.setAttribute('aria-valuenow', '100');
       freeShippingText.innerHTML = '<i class="fas fa-check-circle" style="color:var(--success)"></i> مبروك! حصلت على <strong>شحن مجاني</strong> لكافة المحافظات!';
     } else {
       const remaining = threshold - subtotal;
       const percent = Math.min(100, (subtotal / threshold) * 100);
       freeShippingProgress.style.width = `${percent}%`;
+      document.getElementById('freeShippingBar')?.setAttribute('aria-valuenow', String(Math.round(percent)));
       freeShippingText.innerHTML = `أضف بـ <strong>${formatCurrency(remaining)}</strong> للحصول على <strong>شحن مجاني!</strong>`;
     }
   }
@@ -551,6 +564,8 @@ function updateCartUI() {
         <button class="btn btn-primary" style="margin-top:1.5rem;" type="button" onclick="closeCartDrawer();location.href='#catalog';">تسوق الآن</button>
       </div>
     `;
+    const checkoutBtnEmpty = document.getElementById('cartCheckoutBtn');
+    if (checkoutBtnEmpty) { checkoutBtnEmpty.disabled = true; checkoutBtnEmpty.classList.add('btn-disabled'); }
     if (cartSubtotalEl) cartSubtotalEl.textContent = formatCurrency(0);
     if (cartTotalEl) cartTotalEl.textContent = formatCurrency(0);
     if (cartDiscountRow) cartDiscountRow.style.display = 'none';
@@ -563,6 +578,7 @@ function updateCartUI() {
       <div class="cart-item-details">
         <h4 class="cart-item-title">${sanitize(item.name)}</h4>
         <div class="cart-item-meta">${sanitize(item.size)} • ${sanitize(item.color)}</div>
+        <div class="cart-item-unit">سعر القطعة: ${formatCurrency(item.price)}</div>
         <div class="cart-item-price-row">
           <span class="cart-item-price">${formatCurrency(item.price * item.quantity)}</span>
           <div class="qty-control">
@@ -578,6 +594,8 @@ function updateCartUI() {
     </div>
   `).join('');
 
+  const checkoutBtn = document.getElementById('cartCheckoutBtn');
+  if (checkoutBtn) { checkoutBtn.disabled = false; checkoutBtn.classList.remove('btn-disabled'); }
   if (cartSubtotalEl) cartSubtotalEl.textContent = formatCurrency(subtotal);
 
   const discount = getCartDiscount();
@@ -926,8 +944,9 @@ function updateCheckoutSummary() {
 
 function selectPaymentMethod(method, element) {
   selectedPaymentMethod = method;
-  document.querySelectorAll('.payment-select-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.payment-select-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
   element.classList.add('selected');
+  element.setAttribute('aria-checked', 'true');
 
   const infoBox = document.getElementById('paymentDetailsInfo');
   if (!infoBox) return;
@@ -964,7 +983,9 @@ function submitCheckoutOrder() {
   const address = sanitizeInputText(addressField?.value, 200);
   const notes = sanitizeInputText(notesField?.value, 250);
 
+  setFieldError(nameField, ''); setFieldError(phoneField, ''); setFieldError(addressField, '');
   if (!name || name.length < 3) {
+    setFieldError(nameField, 'اكتب اسمك الكامل (3 حروف على الأقل).');
     showToast('يرجى كتابة اسمك الكامل', 'warning');
     nameField?.focus();
     return;
@@ -974,12 +995,14 @@ function submitCheckoutOrder() {
   const phoneRegex = /^(010|011|012|015)[0-9]{8}$/;
   const cleanPhone = phone.replace(/[\s-+]/g, '');
   if (!phoneRegex.test(cleanPhone)) {
+    setFieldError(phoneField, 'رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
     showToast('يرجى إدخال رقم هاتف مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015)', 'warning');
     phoneField?.focus();
     return;
   }
 
   if (!address || address.length < 5) {
+    setFieldError(addressField, 'اكتب العنوان بالتفصيل: المنطقة والشارع ورقم العمارة.');
     showToast('يرجى إدخال العنوان التفصيلي لتسهيل التوصيل', 'warning');
     addressField?.focus();
     return;
@@ -1039,6 +1062,8 @@ ${discount > 0 ? `🏷️ *الخصم (${activeCoupon ? activeCoupon.code : ''})
 
   const whatsappUrl = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(whatsappMessage)}`;
 
+  const submitBtn = document.getElementById('checkoutSubmitBtn');
+  if (submitBtn) { submitBtn.disabled = true; submitBtn.classList.add('btn-loading'); submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> جاري تجهيز الفاتورة وفتح واتساب...'; }
   showToast('جاري فتح واتساب لتأكيد طلبك وفاتورتك...', 'success');
 
   setTimeout(() => {
@@ -1047,6 +1072,7 @@ ${discount > 0 ? `🏷️ *الخصم (${activeCoupon ? activeCoupon.code : ''})
     saveCart();
     closeCheckoutModal();
     isCheckoutSubmitting = false;
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.classList.remove('btn-loading'); submitBtn.innerHTML = '<i class="fab fa-whatsapp"></i> تأكيد الطلب وإرسال الفاتورة عبر واتساب'; }
   }, 1000);
 }
 
@@ -1058,8 +1084,11 @@ function applyCouponCode() {
   const rawCode = (input?.value || '').trim().toUpperCase();
   const code = sanitizeInputText(rawCode, 20);
 
+  const feedback = document.getElementById('couponFeedback');
   if (!code) {
+    if (feedback) { feedback.textContent = 'اكتب كود الخصم أولاً.'; feedback.className = 'coupon-feedback error'; }
     showToast('يرجى كتابة كود الخصم أولاً', 'warning');
+    input?.focus();
     return;
   }
 
@@ -1068,9 +1097,11 @@ function applyCouponCode() {
       code: code,
       ...BORSSA_COUPONS[code]
     };
+    if (feedback) { feedback.textContent = `تم تفعيل الكوبون: ${activeCoupon.description}`; feedback.className = 'coupon-feedback success'; }
     showToast(`تم تفعيل كوبون الخصم: ${activeCoupon.description}`, 'success');
     updateCartUI();
   } else {
+    if (feedback) { feedback.textContent = 'كود الخصم غير صحيح أو منتهي الصلاحية.'; feedback.className = 'coupon-feedback error'; }
     showToast('كود الخصم غير صحيح أو منتهي الصلاحية', 'error');
   }
 }
@@ -1132,7 +1163,9 @@ function initFaqAccordion() {
 // --------------------------------------------------------------------------
 function initScrollAndNav() {
   const topBtn = document.getElementById('backToTopBtn');
+  const headerEl = document.querySelector('header');
   window.addEventListener('scroll', () => {
+    headerEl?.classList.toggle('header-scrolled', window.scrollY > 10);
     if (window.scrollY > 400) {
       topBtn?.classList.add('show');
     } else {
@@ -1164,12 +1197,27 @@ function handleContactFormSubmit(event) {
   event.preventDefault();
   if (isContactSubmitting) return;
 
-  const name = sanitizeInputText(document.getElementById('contactName')?.value, 80);
-  const phone = sanitizeInputText(document.getElementById('contactPhone')?.value, 20);
-  const msg = sanitizeInputText(document.getElementById('contactMessage')?.value, 300);
+  const nameField = document.getElementById('contactName');
+  const phoneField = document.getElementById('contactPhone');
+  const msgField = document.getElementById('contactMessage');
+  const name = sanitizeInputText(nameField?.value, 80);
+  const phone = sanitizeInputText(phoneField?.value, 20);
+  const msg = sanitizeInputText(msgField?.value, 300);
+  setFieldError(nameField, ''); setFieldError(phoneField, ''); setFieldError(msgField, '');
 
-  if (!name || !phone || !msg) {
-    showToast('يرجى ملء جميع الحقول', 'warning');
+  if (!name || name.length < 3) {
+    setFieldError(nameField, 'اكتب اسمك الكامل.');
+    nameField?.focus();
+    return;
+  }
+  if (!/^(010|011|012|015)[0-9]{8}$/.test(phone.replace(/[\s-+]/g, ''))) {
+    setFieldError(phoneField, 'رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
+    phoneField?.focus();
+    return;
+  }
+  if (!msg || msg.length < 5) {
+    setFieldError(msgField, 'اكتب تفاصيل استفسارك.');
+    msgField?.focus();
     return;
   }
 
@@ -1212,10 +1260,40 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const searchInput = document.getElementById('catalogSearchInput');
+  let searchDebounce = null;
   searchInput?.addEventListener('input', (e) => {
-    searchQuery = e.target.value;
-    renderProducts();
+    clearTimeout(searchDebounce);
+    const value = e.target.value;
+    searchDebounce = setTimeout(() => { searchQuery = value; renderProducts(); }, 120);
   });
+
+  document.getElementById('couponInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); applyCouponCode(); }
+  });
+
+  document.querySelectorAll('.payment-select-card').forEach(card => {
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); }
+    });
+  });
+
+  ['checkoutName','checkoutPhone','checkoutAddress','contactName','contactPhone','contactMessage']
+    .forEach(id => clearFieldErrorOnInput(document.getElementById(id)));
+
+  // تفعيل رابط القسم الحالي في القائمة أثناء التمرير
+  const navLinks = document.querySelectorAll('nav a[href^="#"]');
+  if ('IntersectionObserver' in window && navLinks.length) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id));
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    navLinks.forEach(link => {
+      const section = document.querySelector(link.getAttribute('href'));
+      if (section) observer.observe(section);
+    });
+  }
 
   const sortSelect = document.getElementById('catalogSortSelect');
   sortSelect?.addEventListener('change', (e) => {
