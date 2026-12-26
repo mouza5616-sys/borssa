@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   
   <!-- الحماية والأمان (Security & Hardening Meta Tags) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com https://*.unsplash.com https://*.google.com https://*.gstatic.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; connect-src 'self' https://wa.me; frame-src https://maps.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self' https://wa.me; upgrade-insecure-requests;"/>
-  <meta http-equiv="X-Content-Type-Options" content="nosniff"/>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; connect-src 'self'; frame-src https://maps.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;"/>
   <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin"/>
   <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()"/>
 
@@ -19,6 +18,8 @@
   <meta property="og:title" content="بورصة للمفروشات | كل اللي بتحلمي بيه هتلاقيه"/>
   <meta property="og:description" content="أقوى عروض المفروشات وحافظات السجاد والبطاطين وأطقم العرائس في مصر مع معاينة قبل الاستلام."/>
   <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://borssa-elmafroshat.vercel.app/"/>
+  <link rel="canonical" href="https://borssa-elmafroshat.vercel.app/"/>
   <meta property="og:locale" content="ar_EG"/>
   <meta property="og:site_name" content="بورصة للمفروشات"/>
   <meta property="og:image" content="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&amp;fit=crop&amp;w=1200&amp;q=80"/>
@@ -870,7 +871,7 @@
 
       <div class="form-group">
         <label for="checkoutGov">المحافظة / طريقة الاستلام *</label>
-        <select id="checkoutGov"></select>
+        <select id="checkoutGov" aria-label="المحافظة وطريقة الاستلام"></select>
       </div>
 
       <div class="form-group">

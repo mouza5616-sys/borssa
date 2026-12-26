@@ -53,8 +53,42 @@ function sanitize(str) {
 function sanitizeInputText(value, maxLength = 200) {
   return String(value || '')
     .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/[*_~`]/g, '')
     .trim()
     .slice(0, maxLength);
+}
+
+// صورة آمنة: روابط https من Unsplash فقط، غير كده صورة افتراضية
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';
+function safeImageUrl(url) {
+  try {
+    const u = new URL(String(url || ''));
+    if (u.protocol === 'https:' && u.hostname === 'images.unsplash.com') return u.href;
+  } catch (e) { /* رابط غير صالح */ }
+  return FALLBACK_IMAGE;
+}
+// تمرير نص كوسيط JS داخل onclick بأمان (يمنع كسر علامات التنصيص)
+function jsArg(value) { return sanitize(JSON.stringify(String(value ?? ''))); }
+function safeNumber(value, fallback = 0) { const n = Number(value); return Number.isFinite(n) ? n : fallback; }
+function productDiscount(product) {
+  const price = safeNumber(product.price), orig = safeNumber(product.originalPrice);
+  return (orig > price && price > 0) ? Math.round(((orig - price) / orig) * 100) : 0;
+}
+function cartItemPrice(item) {
+  const product = BORSSA_PRODUCTS.find(p => p.id === item.productId);
+  return product ? safeNumber(product.price) : 0;
+}
+function whatsappUrl(message) {
+  const number = String(STORE_CONFIG.whatsapp || '').replace(/\D/g, '');
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}
+// تطبيع رقم الهاتف: أرقام عربية و+20 و0020
+function normalizeEgyptianPhone(value) {
+  let phone = String(value || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-()]/g, '');
+  if (phone.startsWith('+20')) phone = '0' + phone.slice(3);
+  else if (phone.startsWith('0020')) phone = '0' + phone.slice(4);
+  else if (/^20(10|11|12|15)\d{8}$/.test(phone)) phone = '0' + phone.slice(2);
+  return phone;
 }
 
 function setFieldError(field, message) {
@@ -118,25 +152,34 @@ function loadState() {
       const parsed = JSON.parse(storedCart);
       if (Array.isArray(parsed)) {
         // حماية تامة ضد التلاعب بالأسعار أو المنتجات من خلال فحص المنتجات الأصلية فقط
-        cart = parsed.map(item => {
+        cart = parsed.slice(0, 100).map(item => {
           if (!item || !item.productId) return null;
           const product = BORSSA_PRODUCTS.find(p => p.id === item.productId);
           if (!product) return null; // استبعاد أي منتج غير حقيقي تم حقنه
 
           const qty = Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 1)));
-          const validSize = product.sizes.includes(item.size) ? item.size : (product.sizes[0] || 'مقاس قياسي');
-          const validColor = product.colors.includes(item.color) ? item.color : (product.colors[0] || 'اللون المعروض');
+          const sizes = Array.isArray(product.sizes) ? product.sizes : [];
+          const colors = Array.isArray(product.colors) ? product.colors : [];
+          const validSize = sizes.includes(item.size) ? item.size : (sizes[0] || 'مقاس قياسي');
+          const validColor = colors.includes(item.color) ? item.color : (colors[0] || 'اللون المعروض');
 
           return {
             productId: product.id,
             name: product.name,
             price: Number(product.price), // فرض السعر الأصلي دائماً لمنع التلاعب بالسعر
-            image: product.image,
+            image: safeImageUrl(product.image),
             size: validSize,
             color: validColor,
             quantity: qty
           };
         }).filter(Boolean);
+        // دمج المكرر ومنع تضخم السلة من تخزين ملعوب فيه
+        const merged = [];
+        cart.forEach(item => {
+          const found = merged.find(i => i.productId === item.productId && i.size === item.size && i.color === item.color);
+          if (found) found.quantity = Math.min(99, found.quantity + item.quantity); else merged.push(item);
+        });
+        cart = merged.slice(0, 50);
       }
     }
 
@@ -145,7 +188,7 @@ function loadState() {
       const parsed = JSON.parse(storedWishlist);
       if (Array.isArray(parsed)) {
         // التحقق من صحة المعرفات فقط
-        wishlist = parsed.filter(id => typeof id === 'string' && BORSSA_PRODUCTS.some(p => p.id === id));
+        wishlist = [...new Set(parsed.filter(id => typeof id === 'string' && BORSSA_PRODUCTS.some(p => p.id === id)))].slice(0, BORSSA_PRODUCTS.length);
       }
     }
     const storedRecent = localStorage.getItem(STORAGE_RECENTLY_VIEWED_KEY);
@@ -206,17 +249,17 @@ function renderRecentlyViewed() {
   section.hidden = items.length === 0;
   grid.innerHTML = items.map(p => `
     <article class="recently-viewed-card">
-      <button class="recently-viewed-img-btn" type="button" onclick="openQuickView('${p.id}')" aria-label="عرض سريع: ${sanitize(p.name)}">
-        <img src="${p.image}" alt="${sanitize(p.name)}" loading="lazy" decoding="async"
+      <button class="recently-viewed-img-btn" type="button" onclick="openQuickView(${jsArg(p.id)})" aria-label="عرض سريع: ${sanitize(p.name)}">
+        <img src="${sanitize(safeImageUrl(p.image))}" alt="${sanitize(p.name)}" loading="lazy" decoding="async"
              onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
       </button>
       <div class="recently-viewed-info">
         <h3>${sanitize(p.name)}</h3>
         <span class="current-price">${formatCurrency(p.price)}</span>
         <div class="recently-viewed-actions">
-          <button class="btn-add-cart" type="button" onclick="quickAddToCart('${p.id}')"><i class="fas fa-cart-plus" aria-hidden="true"></i> أضف للسلة</button>
+          <button class="btn-add-cart" type="button" onclick="quickAddToCart(${jsArg(p.id)})"><i class="fas fa-cart-plus" aria-hidden="true"></i> أضف للسلة</button>
           <button class="product-wishlist-btn recently-wishlist-btn ${wishlist.includes(p.id) ? 'active' : ''}" type="button"
-                  onclick="toggleWishlist('${p.id}')" aria-pressed="${wishlist.includes(p.id)}"
+                  onclick="toggleWishlist(${jsArg(p.id)})" aria-pressed="${wishlist.includes(p.id)}"
                   aria-label="${wishlist.includes(p.id) ? 'إزالة' : 'إضافة'} ${sanitize(p.name)} ${wishlist.includes(p.id) ? 'من' : 'إلى'} المفضلة">
             <i class="${wishlist.includes(p.id) ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i>
           </button>
@@ -279,7 +322,7 @@ function getFilteredProducts() {
   } else if (sortBy === 'rating') {
     list.sort((a, b) => b.rating - a.rating);
   } else if (sortBy === 'discount') {
-    list.sort((a, b) => b.discount - a.discount);
+    list.sort((a, b) => productDiscount(b) - productDiscount(a));
   }
 
   return list;
@@ -338,14 +381,14 @@ function renderProducts() {
   container.innerHTML = products.map(product => {
     const isWishlisted = wishlist.includes(product.id);
     const badgeHtml = product.badge ? `<span class="product-card-badge">${sanitize(product.badge)}</span>` : '';
-    const discountPill = product.originalPrice ? `<span class="save-pill">خصم ${product.discount}%</span>` : '';
+    const discountPill = productDiscount(product) ? `<span class="save-pill">خصم ${productDiscount(product)}%</span>` : '';
     const oldPriceHtml = product.originalPrice ? `<span class="old-price">${formatCurrency(product.originalPrice)}</span>` : '';
 
     return `
       <div class="product-card" data-id="${product.id}">
         ${badgeHtml}
         <button class="product-wishlist-btn ${isWishlisted ? 'active' : ''}" 
-                onclick="toggleWishlist('${product.id}')" 
+                onclick="toggleWishlist(${jsArg(product.id)})" 
                 title="${isWishlisted ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}"
                 type="button"
                 aria-pressed="${isWishlisted}"
@@ -354,22 +397,22 @@ function renderProducts() {
         </button>
         
         <div class="product-img-wrapper">
-          <img src="${product.image}" alt="${sanitize(product.name)}" loading="lazy" decoding="async"
+          <img src="${sanitize(safeImageUrl(product.image))}" alt="${sanitize(product.name)}" loading="lazy" decoding="async"
                onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
           <div class="product-quick-view-overlay">
-            <button class="quick-view-btn" type="button" onclick="openQuickView('${product.id}')" aria-label="نظرة سريعة على ${sanitize(product.name)}"><i class="fas fa-eye" aria-hidden="true"></i> نظرة سريعة</button>
+            <button class="quick-view-btn" type="button" onclick="openQuickView(${jsArg(product.id)})" aria-label="نظرة سريعة على ${sanitize(product.name)}"><i class="fas fa-eye" aria-hidden="true"></i> نظرة سريعة</button>
           </div>
         </div>
 
         <div class="product-content">
           <span class="product-cat-tag">${sanitize(getCategoryName(product.category))}</span>
-          <h3 class="product-title"><button class="product-title-btn" type="button" onclick="openQuickView('${product.id}')">${sanitize(product.name)}</button></h3>
+          <h3 class="product-title"><button class="product-title-btn" type="button" onclick="openQuickView(${jsArg(product.id)})">${sanitize(product.name)}</button></h3>
           
-          <div class="product-rating" role="img" aria-label="التقييم ${product.rating} من 5، ${product.reviewsCount} تقييم">
+          <div class="product-rating" role="img" aria-label="التقييم ${Math.max(0, Math.min(5, safeNumber(product.rating)))} من 5، ${Math.max(0, Math.floor(safeNumber(product.reviewsCount)))} تقييم">
             <span class="rating-stars" aria-hidden="true">
               ${renderStars(product.rating)}
             </span>
-            <span class="rating-count">(${product.reviewsCount} تقييم)</span>
+            <span class="rating-count">(${Math.max(0, Math.floor(safeNumber(product.reviewsCount)))} تقييم)</span>
           </div>
 
           <div class="product-price-row">
@@ -385,10 +428,10 @@ function renderProducts() {
           </select>` : ''}
 
           <div class="product-card-actions">
-            <button class="btn-add-cart" type="button" onclick="quickAddToCart('${product.id}')">
+            <button class="btn-add-cart" type="button" onclick="quickAddToCart(${jsArg(product.id)})">
               <i class="fas fa-cart-plus"></i> أضف للسلة
             </button>
-            <button class="btn-whatsapp-direct" type="button" onclick="orderViaWhatsApp('${product.id}')" title="طلب مباشر عبر واتساب" aria-label="طلب ${sanitize(product.name)} عبر واتساب">
+            <button class="btn-whatsapp-direct" type="button" onclick="orderViaWhatsApp(${jsArg(product.id)})" title="طلب مباشر عبر واتساب" aria-label="طلب ${sanitize(product.name)} عبر واتساب">
               <i class="fab fa-whatsapp"></i> اطلب واتساب
             </button>
           </div>
@@ -404,6 +447,7 @@ function getCategoryName(catId) {
 }
 
 function renderStars(rating) {
+  rating = Math.max(0, Math.min(5, safeNumber(rating)));
   let stars = '';
   const fullStars = Math.floor(rating);
   const hasHalf = rating % 1 >= 0.5;
@@ -435,8 +479,8 @@ function addToCart(productId, size, color, quantity = 1) {
   if (!product) return;
 
   const safeQty = Math.max(1, Math.min(99, Math.floor(Number(quantity) || 1)));
-  const safeSize = product.sizes.includes(size) ? size : (product.sizes[0] || 'مقاس قياسي');
-  const safeColor = product.colors.includes(color) ? color : (product.colors[0] || 'اللون المعروض');
+  const safeSize = (Array.isArray(product.sizes) && product.sizes.includes(size)) ? size : ((product.sizes || [])[0] || 'مقاس قياسي');
+  const safeColor = (Array.isArray(product.colors) && product.colors.includes(color)) ? color : ((product.colors || [])[0] || 'اللون المعروض');
 
   const existingIndex = cart.findIndex(item => 
     item.productId === productId && item.size === safeSize && item.color === safeColor
@@ -481,25 +525,27 @@ function removeCartItem(index) {
 
 function getCartSubtotal() {
   return cart.reduce((sum, item) => {
-    const product = BORSSA_PRODUCTS.find(p => p.id === item.productId);
-    const safePrice = product ? product.price : (Number(item.price) || 0);
+    const safePrice = cartItemPrice(item);
     const safeQty = Math.max(1, Math.min(99, Number(item.quantity) || 1));
     return sum + (safePrice * safeQty);
   }, 0);
 }
 
 function getCartTotalCount() {
-  return cart.reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0);
+  return cart.reduce((sum, item) => sum + Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 1))), 0);
 }
 
 function getCartDiscount() {
-  if (!activeCoupon) return 0;
+  if (!activeCoupon || !Object.prototype.hasOwnProperty.call(BORSSA_COUPONS, activeCoupon.code)) return 0;
+  // إعادة قراءة قيمة الكوبون من المصدر دائمًا، لا من متغير قابل للتلاعب
+  const coupon = BORSSA_COUPONS[activeCoupon.code];
   const subtotal = getCartSubtotal();
-  if (activeCoupon.discountPercent) {
-    return Math.floor((subtotal * activeCoupon.discountPercent) / 100);
+  if (coupon.discountPercent) {
+    const percent = Math.max(0, Math.min(100, safeNumber(coupon.discountPercent)));
+    return Math.floor((subtotal * percent) / 100);
   }
-  if (activeCoupon.fixedDiscount) {
-    return Math.min(activeCoupon.fixedDiscount, subtotal);
+  if (coupon.fixedDiscount) {
+    return Math.min(Math.max(0, safeNumber(coupon.fixedDiscount)), subtotal);
   }
   return 0;
 }
@@ -510,7 +556,7 @@ function getSelectedShippingFee() {
     return 0; // شحن مجاني
   }
   const gov = BORSSA_GOVERNORATES.find(g => g.id === selectedGovernorate);
-  return gov ? gov.shippingFee : 35;
+  return gov ? Math.max(0, safeNumber(gov.shippingFee, 35)) : 35;
 }
 
 function getCartFinalTotal() {
@@ -556,6 +602,13 @@ function updateCartUI() {
   if (!drawerBody) return;
 
   if (cart.length === 0) {
+    if (activeCoupon) {
+      activeCoupon = null;
+      const couponInput = document.getElementById('couponInput');
+      if (couponInput) couponInput.value = '';
+      const couponFeedback = document.getElementById('couponFeedback');
+      if (couponFeedback) { couponFeedback.textContent = ''; couponFeedback.className = 'coupon-feedback'; }
+    }
     drawerBody.innerHTML = `
       <div class="empty-cart-state">
         <i class="fas fa-shopping-basket"></i>
@@ -574,13 +627,13 @@ function updateCartUI() {
 
   drawerBody.innerHTML = cart.map((item, index) => `
     <div class="cart-item-card">
-      <img src="${item.image}" alt="${sanitize(item.name)}" class="cart-item-img" loading="lazy" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+      <img src="${sanitize(safeImageUrl(item.image))}" alt="${sanitize(item.name)}" class="cart-item-img" loading="lazy" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
       <div class="cart-item-details">
         <h4 class="cart-item-title">${sanitize(item.name)}</h4>
         <div class="cart-item-meta">${sanitize(item.size)} • ${sanitize(item.color)}</div>
-        <div class="cart-item-unit">سعر القطعة: ${formatCurrency(item.price)}</div>
+        <div class="cart-item-unit">سعر القطعة: ${formatCurrency(cartItemPrice(item))}</div>
         <div class="cart-item-price-row">
-          <span class="cart-item-price">${formatCurrency(item.price * item.quantity)}</span>
+          <span class="cart-item-price">${formatCurrency(cartItemPrice(item) * Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 1))))}</span>
           <div class="qty-control">
             <button class="qty-btn" type="button" onclick="updateCartItemQuantity(${index}, -1)" aria-label="تقليل">-</button>
             <span class="qty-val">${item.quantity}</span>
@@ -631,8 +684,9 @@ function closeCartDrawer() {
 // --------------------------------------------------------------------------
 function toggleWishlist(productId) {
   if (typeof productId !== 'string') return;
-  const index = wishlist.indexOf(productId);
   const product = BORSSA_PRODUCTS.find(p => p.id === productId);
+  if (!product) return;
+  const index = wishlist.indexOf(productId);
 
   if (index > -1) {
     wishlist.splice(index, 1);
@@ -673,8 +727,8 @@ function openWishlistModal() {
         ${items.map(p => `
           <div class="product-card">
             <div class="product-img-wrapper" style="height:170px;">
-              <button class="recently-viewed-img-btn" type="button" onclick="closeWishlistModal();openQuickView('${p.id}')" aria-label="عرض سريع: ${sanitize(p.name)}">
-                <img src="${p.image}" alt="${sanitize(p.name)}" loading="lazy" decoding="async"/>
+              <button class="recently-viewed-img-btn" type="button" onclick="closeWishlistModal();openQuickView(${jsArg(p.id)})" aria-label="عرض سريع: ${sanitize(p.name)}">
+                <img src="${sanitize(safeImageUrl(p.image))}" alt="${sanitize(p.name)}" loading="lazy" decoding="async"/>
               </button>
             </div>
             <div class="product-content" style="padding:1rem;">
@@ -682,7 +736,7 @@ function openWishlistModal() {
               <div class="product-price-row" style="margin:0.5rem 0;">
                 <span class="current-price" style="font-size:1.15rem;">${formatCurrency(p.price)}</span>
               </div>
-              <button class="btn-add-cart" type="button" style="padding:0.5rem;" onclick="closeWishlistModal();quickAddToCart('${p.id}')">
+              <button class="btn-add-cart" type="button" style="padding:0.5rem;" onclick="closeWishlistModal();quickAddToCart(${jsArg(p.id)})">
                 <i class="fas fa-cart-plus"></i> أضف للسلة
               </button>
             </div>
@@ -728,13 +782,13 @@ function openQuickView(productId) {
   rememberFocus();
   recordRecentlyViewed(product.id);
 
-  const discountPill = product.originalPrice ? `<span class="save-pill">وفر ${product.discount}%</span>` : '';
+  const discountPill = productDiscount(product) ? `<span class="save-pill">وفر ${productDiscount(product)}%</span>` : '';
   const oldPriceHtml = product.originalPrice ? `<span class="old-price">${formatCurrency(product.originalPrice)}</span>` : '';
 
   body.innerHTML = `
     <div class="quick-view-grid">
       <div class="quick-view-gallery">
-        <img id="qvMainImage" src="${product.image}" alt="${sanitize(product.name)}" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+        <img id="qvMainImage" src="${sanitize(safeImageUrl(product.image))}" alt="${sanitize(product.name)}" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
       </div>
       <div class="quick-view-details">
         <span class="product-cat-tag">${sanitize(getCategoryName(product.category))}</span>
@@ -742,7 +796,7 @@ function openQuickView(productId) {
         
         <div class="product-rating" style="margin-bottom:0.8rem;">
           <span class="rating-stars">${renderStars(product.rating)}</span>
-          <span class="rating-count">(${product.reviewsCount} تقييم حقيقي من عملاء بورصة)</span>
+          <span class="rating-count">(${Math.max(0, Math.floor(safeNumber(product.reviewsCount)))} تقييم حقيقي من عملاء بورصة)</span>
         </div>
 
         <div class="product-price-row" style="margin:1rem 0;">
@@ -770,8 +824,8 @@ function openQuickView(productId) {
         <!-- اختيار المقاس -->
         <span class="selector-label" id="qvSizeLabel">المقاس المطلوب:</span>
         <div class="options-pills" id="qvSizesContainer" role="group" aria-labelledby="qvSizeLabel">
-          ${product.sizes.map((size, idx) => `
-            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" onclick="selectQuickViewOption('size', '${size}', this)">
+          ${(product.sizes || []).map((size, idx) => `
+            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" onclick="selectQuickViewOption('size', ${jsArg(size)}, this)">
               ${sanitize(size)}
             </button>
           `).join('')}
@@ -780,8 +834,8 @@ function openQuickView(productId) {
         <!-- اختيار اللون -->
         <span class="selector-label" id="qvColorLabel">اللون المفضل:</span>
         <div class="options-pills" id="qvColorsContainer" role="group" aria-labelledby="qvColorLabel">
-          ${product.colors.map((color, idx) => `
-            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" onclick="selectQuickViewOption('color', '${color}', this)">
+          ${(product.colors || []).map((color, idx) => `
+            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" onclick="selectQuickViewOption('color', ${jsArg(color)}, this)">
               ${sanitize(color)}
             </button>
           `).join('')}
@@ -806,7 +860,7 @@ function openQuickView(productId) {
           <button class="btn quick-view-wishlist-btn ${wishlist.includes(product.id) ? 'active' : ''}" type="button"
                   aria-pressed="${wishlist.includes(product.id)}"
                   aria-label="${wishlist.includes(product.id) ? 'إزالة' : 'إضافة'} ${sanitize(product.name)} ${wishlist.includes(product.id) ? 'من' : 'إلى'} المفضلة"
-                  onclick="toggleWishlist('${product.id}');openQuickViewRefreshWishlist(this)">
+                  onclick="toggleWishlist(${jsArg(product.id)});openQuickViewRefreshWishlist(this)">
             <i class="${wishlist.includes(product.id) ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i> المفضلة
           </button>
         </div>
@@ -863,7 +917,7 @@ function addQuickViewToCart() {
 function orderProductViaWhatsAppNow() {
   if (!currentQuickViewProduct) return;
   const msg = `مرحباً بورصة للمفروشات، أود الاستفسار وطلب منتج:\n*${currentQuickViewProduct.name}*\n• المقاس: ${quickViewSelectedSize}\n• اللون: ${quickViewSelectedColor}\n• الكمية: ${quickViewQuantity}\n• السعر: ${formatCurrency(currentQuickViewProduct.price * quickViewQuantity)}\n\nهل المنتج متوفر للشحن أو الاستلام من المعرض بمؤسسة الزكاة؟`;
-  const url = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+  const url = whatsappUrl(msg);
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
@@ -873,7 +927,7 @@ function orderViaWhatsApp(productId) {
   const sizeSelect = document.getElementById(`cardSize-${product.id}`);
   const chosenSize = (sizeSelect && sizeSelect.value) || (product.sizes && product.sizes.length > 0 ? product.sizes[0] : '');
   const msg = `مرحباً بورصة للمفروشات، أريد طلب:\n*${product.name}*\n• المقاس: ${chosenSize}\n• السعر: ${formatCurrency(product.price)}\n\nبرجاء تأكيد التوافر والتفاصيل. شكراً لكم!`;
-  const url = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+  const url = whatsappUrl(msg);
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
@@ -894,8 +948,8 @@ function openCheckoutModal() {
   const govSelect = document.getElementById('checkoutGov');
   if (govSelect) {
     govSelect.innerHTML = BORSSA_GOVERNORATES.map(gov => `
-      <option value="${gov.id}" ${gov.id === selectedGovernorate ? 'selected' : ''}>
-        ${gov.name} (شحن: ${gov.shippingFee === 0 ? 'مجاناً' : gov.shippingFee + ' ج'} • مدة: ${gov.time})
+      <option value="${sanitize(gov.id)}" ${gov.id === selectedGovernorate ? 'selected' : ''}>
+        ${sanitize(gov.name)} (شحن: ${safeNumber(gov.shippingFee) === 0 ? 'مجاناً' : safeNumber(gov.shippingFee) + ' ج'} • مدة: ${sanitize(gov.time)})
       </option>
     `).join('');
   }
@@ -931,7 +985,7 @@ function updateCheckoutSummary() {
     itemsContainer.innerHTML = cart.map(item => `
       <div style="display:flex;justify-content:space-between;font-size:0.92rem;margin-bottom:0.4rem;color:var(--text-main);">
         <span>${sanitize(item.name)} (${sanitize(item.size)}) × ${item.quantity}</span>
-        <strong>${formatCurrency(item.price * item.quantity)}</strong>
+        <strong>${formatCurrency(cartItemPrice(item) * Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 1))))}</strong>
       </div>
     `).join('');
   }
@@ -943,6 +997,7 @@ function updateCheckoutSummary() {
 }
 
 function selectPaymentMethod(method, element) {
+  if (!['cash', 'instapay', 'card'].includes(method) || !element) return;
   selectedPaymentMethod = method;
   document.querySelectorAll('.payment-select-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
   element.classList.add('selected');
@@ -960,7 +1015,7 @@ function selectPaymentMethod(method, element) {
     infoBox.innerHTML = `
       <i class="fas fa-mobile-alt" style="color:var(--accent);"></i>
       <strong>الدفع عبر إنستاباي / فودافون كاش:</strong>
-      <div style="margin-top:0.3rem;">رقم المحفظة / إنستاباي: <strong style="color:var(--primary);">${STORE_CONFIG.phone}</strong> (باسم بورصة للمفروشات). يرجى إرسال صورة إيصال التحويل عبر واتساب فور تأكيد الطلب.</div>
+      <div style="margin-top:0.3rem;">رقم المحفظة / إنستاباي: <strong style="color:var(--primary);">${sanitize(STORE_CONFIG.phone)}</strong> (باسم بورصة للمفروشات). يرجى إرسال صورة إيصال التحويل عبر واتساب فور تأكيد الطلب.</div>
     `;
   } else {
     infoBox.innerHTML = `
@@ -972,6 +1027,11 @@ function selectPaymentMethod(method, element) {
 
 function submitCheckoutOrder() {
   if (isCheckoutSubmitting) return;
+  if (cart.length === 0) {
+    showToast('سلة التسوق فارغة! أضف منتجات أولاً', 'warning');
+    closeCheckoutModal();
+    return;
+  }
 
   const nameField = document.getElementById('checkoutName');
   const phoneField = document.getElementById('checkoutPhone');
@@ -993,7 +1053,7 @@ function submitCheckoutOrder() {
 
   // التحقق الأمني الصارم من رقم الهاتف المصري
   const phoneRegex = /^(010|011|012|015)[0-9]{8}$/;
-  const cleanPhone = phone.replace(/[\s-+]/g, '');
+  const cleanPhone = normalizeEgyptianPhone(phone);
   if (!phoneRegex.test(cleanPhone)) {
     setFieldError(phoneField, 'رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
     showToast('يرجى إدخال رقم هاتف مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015)', 'warning');
@@ -1010,7 +1070,7 @@ function submitCheckoutOrder() {
 
   isCheckoutSubmitting = true;
 
-  const orderId = 'BRS-' + Math.floor(100000 + Math.random() * 900000);
+  const orderId = 'BRS-' + String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
   const gov = BORSSA_GOVERNORATES.find(g => g.id === selectedGovernorate);
   const govName = gov ? gov.name : selectedGovernorate;
   const shippingFee = getSelectedShippingFee();
@@ -1025,7 +1085,7 @@ function submitCheckoutOrder() {
   };
 
   const itemsText = cart.map((item, idx) => 
-    `${idx + 1}. *${item.name}*\n   - المقاس: ${item.size}\n   - اللون: ${item.color}\n   - الكمية: ${item.quantity}\n   - السعر: ${formatCurrency(item.price * item.quantity)}`
+    `${idx + 1}. *${item.name}*\n   - المقاس: ${item.size}\n   - اللون: ${item.color}\n   - الكمية: ${item.quantity}\n   - السعر: ${formatCurrency(cartItemPrice(item) * Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 1))))}`
   ).join('\n\n');
 
   const now = new Date().toLocaleString('ar-EG', {
@@ -1060,20 +1120,18 @@ ${discount > 0 ? `🏷️ *الخصم (${activeCoupon ? activeCoupon.code : ''})
 محور مؤسسة الزكاة - المرج - القاهرة
 (بجوار محطة عبد الله الرفاعي)`;
 
-  const whatsappUrl = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(whatsappMessage)}`;
-
-  const submitBtn = document.getElementById('checkoutSubmitBtn');
-  if (submitBtn) { submitBtn.disabled = true; submitBtn.classList.add('btn-loading'); submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> جاري تجهيز الفاتورة وفتح واتساب...'; }
-  showToast('جاري فتح واتساب لتأكيد طلبك وفاتورتك...', 'success');
-
-  setTimeout(() => {
-    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-    cart = [];
-    saveCart();
-    closeCheckoutModal();
+  // فتح واتساب فورًا داخل ضغطة المستخدم حتى لا يحظره المتصفح كنافذة منبثقة
+  const opened = window.open(whatsappUrl(whatsappMessage), '_blank', 'noopener,noreferrer');
+  if (!opened) {
     isCheckoutSubmitting = false;
-    if (submitBtn) { submitBtn.disabled = false; submitBtn.classList.remove('btn-loading'); submitBtn.innerHTML = '<i class="fab fa-whatsapp"></i> تأكيد الطلب وإرسال الفاتورة عبر واتساب'; }
-  }, 1000);
+    showToast('المتصفح حظر فتح واتساب. اسمح بالنوافذ المنبثقة وحاول تاني، سلتك محفوظة.', 'error');
+    return;
+  }
+  showToast('جاري فتح واتساب لتأكيد طلبك وفاتورتك...', 'success');
+  cart = [];
+  saveCart();
+  closeCheckoutModal();
+  isCheckoutSubmitting = false;
 }
 
 // --------------------------------------------------------------------------
@@ -1110,16 +1168,23 @@ function applyCouponCode() {
 // العداد التنازلي للعروض (Flash Deals Countdown)
 // --------------------------------------------------------------------------
 function initCountdownTimer() {
-  const targetDate = new Date();
-  targetDate.setHours(targetDate.getHours() + 48);
+  const KEY = 'borssa_offer_ends_v1';
+  let target = 0;
+  try { target = Number(localStorage.getItem(KEY)) || 0; } catch (e) { target = 0; }
+  if (!target || target <= Date.now()) {
+    target = Date.now() + 48 * 60 * 60 * 1000;
+    try { localStorage.setItem(KEY, String(target)); } catch (e) { /* تجاهل */ }
+  }
 
   function update() {
-    const now = new Date().getTime();
-    const diff = targetDate.getTime() - now;
+    let diff = target - Date.now();
+    if (diff <= 0) {
+      target = Date.now() + 48 * 60 * 60 * 1000;
+      try { localStorage.setItem(KEY, String(target)); } catch (e) { /* تجاهل */ }
+      diff = target - Date.now();
+    }
 
-    if (diff <= 0) return;
-
-    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
     const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
@@ -1210,7 +1275,7 @@ function handleContactFormSubmit(event) {
     nameField?.focus();
     return;
   }
-  if (!/^(010|011|012|015)[0-9]{8}$/.test(phone.replace(/[\s-+]/g, ''))) {
+  if (!/^(010|011|012|015)[0-9]{8}$/.test(normalizeEgyptianPhone(phone))) {
     setFieldError(phoneField, 'رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015.');
     phoneField?.focus();
     return;
@@ -1223,8 +1288,8 @@ function handleContactFormSubmit(event) {
 
   isContactSubmitting = true;
 
-  const message = `*استفسار جديد من موقع بورصة للمفروشات*\n\n👤 *الاسم:* ${name}\n📱 *الهاتف:* ${phone}\n💬 *الرسالة:* ${msg}`;
-  const url = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
+  const message = `*استفسار جديد من موقع بورصة للمفروشات*\n\n👤 *الاسم:* ${name}\n📱 *الهاتف:* ${normalizeEgyptianPhone(phone)}\n💬 *الرسالة:* ${msg}`;
+  const url = whatsappUrl(message);
 
   window.open(url, '_blank', 'noopener,noreferrer');
   showToast('جاري تحويلك إلى واتساب لإرسال رسالتك مباشرة...', 'success');
