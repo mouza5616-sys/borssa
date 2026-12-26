@@ -492,26 +492,7 @@ nav a:hover::after, nav a.active::after {
   object-fit: cover;
 }
 
-.hero-card-floating-badge {
-  position: absolute;
-  bottom: -15px;
-  left: 20px;
-  background: var(--bg-surface);
-  color: var(--primary);
-  padding: 0.8rem 1.4rem;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  font-weight: 700;
-  border: 2px solid var(--accent);
-}
 
-.hero-card-floating-badge i {
-  font-size: 1.6rem;
-  color: var(--success);
-}
 
 /* ==========================================================================
    شريط الثقة والمميزات (Features Strip)
