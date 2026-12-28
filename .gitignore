@@ -1,0 +1,29 @@
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+.envrc
+
+# Private keys & certificates
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
+
+# Credentials & tokens
+credentials*
+*credentials*.json
+service-account*.json
+.aws/
+.ssh/
+.gnupg/
+.netrc
+.npmrc
+
+# OS noise
+.DS_Store
+Thumbs.db
