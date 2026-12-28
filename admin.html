@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>لوحة طلبات بورصة للمفروشات</title>
 <style>
 :root{--navy:#0c2340;--gold:#d4af37;--bg:#fafaf8;--card:#fff;--muted:#667;--line:#e5e0d5;--ok:#1a7f4b;--warn:#b7791f;--bad:#b3261e;--blue:#1565c0}
@@ -214,7 +216,7 @@ function download(name,content,type){const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
 $("#exportJson").addEventListener("click",()=>download("borssa-orders-"+todayStr()+".json",JSON.stringify(orders,null,2),"application/json"));
 $("#exportCsv").addEventListener("click",()=>{
-  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const cell=v=>{let t=String(v??"");if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
   const rows=[["التاريخ","العميل","الهاتف","المحافظة","المنتجات","الإجمالي","الدفع","الحالة","ملاحظات"],
     ...orders.map(o=>[(o.createdAt||"").slice(0,10),o.customer,o.phone,o.governorate,o.items,o.total,o.payment,STATUSES[o.status]||o.status,o.notes])];
   download("borssa-orders-"+todayStr()+".csv","﻿"+rows.map(r=>r.map(cell).join(",")).join("\r\n"),"text/csv;charset=utf-8")});
