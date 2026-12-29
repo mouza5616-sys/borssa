@@ -67,8 +67,6 @@ function safeImageUrl(url) {
   } catch (e) { /* رابط غير صالح */ }
   return FALLBACK_IMAGE;
 }
-// تمرير نص كوسيط JS داخل onclick بأمان (يمنع كسر علامات التنصيص)
-function jsArg(value) { return sanitize(JSON.stringify(String(value ?? ''))); }
 function safeNumber(value, fallback = 0) { const n = Number(value); return Number.isFinite(n) ? n : fallback; }
 function productDiscount(product) {
   const price = safeNumber(product.price), orig = safeNumber(product.originalPrice);
@@ -146,6 +144,7 @@ function syncBodyScrollLock() {
 // إدارة التخزين المحلي والتحقق الأمني من سلامة البيانات (Tamper-Proof Storage)
 // --------------------------------------------------------------------------
 function loadState() {
+  // كل مفتاح تخزين لوحده: بيانات فاسدة في مفتاح ما تمسحش السلة أو المفضلة السليمة
   try {
     const storedCart = localStorage.getItem(STORAGE_CART_KEY);
     if (storedCart) {
@@ -182,7 +181,12 @@ function loadState() {
         cart = merged.slice(0, 50);
       }
     }
+  } catch (e) {
+    console.warn('Security validation reset invalid cart state:', e);
+    cart = [];
+  }
 
+  try {
     const storedWishlist = localStorage.getItem(STORAGE_WISHLIST_KEY);
     if (storedWishlist) {
       const parsed = JSON.parse(storedWishlist);
@@ -191,6 +195,12 @@ function loadState() {
         wishlist = [...new Set(parsed.filter(id => typeof id === 'string' && BORSSA_PRODUCTS.some(p => p.id === id)))].slice(0, BORSSA_PRODUCTS.length);
       }
     }
+  } catch (e) {
+    console.warn('Security validation reset invalid wishlist state:', e);
+    wishlist = [];
+  }
+
+  try {
     const storedRecent = localStorage.getItem(STORAGE_RECENTLY_VIEWED_KEY);
     if (storedRecent) {
       const parsed = JSON.parse(storedRecent);
@@ -199,9 +209,7 @@ function loadState() {
       }
     }
   } catch (e) {
-    console.warn('Security validation reset invalid storage state:', e);
-    cart = [];
-    wishlist = [];
+    console.warn('Security validation reset invalid recently-viewed state:', e);
     recentlyViewed = [];
   }
 }
@@ -249,17 +257,17 @@ function renderRecentlyViewed() {
   section.hidden = items.length === 0;
   grid.innerHTML = items.map(p => `
     <article class="recently-viewed-card">
-      <button class="recently-viewed-img-btn" type="button" onclick="openQuickView(${jsArg(p.id)})" aria-label="عرض سريع: ${sanitize(p.name)}">
+      <button class="recently-viewed-img-btn" type="button" data-action="openQuickView" data-id="${sanitize(p.id)}" aria-label="عرض سريع: ${sanitize(p.name)}">
         <img src="${sanitize(safeImageUrl(p.image))}" alt="${sanitize(p.name)}" loading="lazy" decoding="async"
-             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+             data-fallback-img/>
       </button>
       <div class="recently-viewed-info">
         <h3>${sanitize(p.name)}</h3>
         <span class="current-price">${formatCurrency(p.price)}</span>
         <div class="recently-viewed-actions">
-          <button class="btn-add-cart" type="button" onclick="quickAddToCart(${jsArg(p.id)})"><i class="fas fa-cart-plus" aria-hidden="true"></i> أضف للسلة</button>
+          <button class="btn-add-cart" type="button" data-action="quickAddToCart" data-id="${sanitize(p.id)}"><i class="fas fa-cart-plus" aria-hidden="true"></i> أضف للسلة</button>
           <button class="product-wishlist-btn recently-wishlist-btn ${wishlist.includes(p.id) ? 'active' : ''}" type="button"
-                  onclick="toggleWishlist(${jsArg(p.id)})" aria-pressed="${wishlist.includes(p.id)}"
+                  data-action="toggleWishlist" data-id="${sanitize(p.id)}" aria-pressed="${wishlist.includes(p.id)}"
                   aria-label="${wishlist.includes(p.id) ? 'إزالة' : 'إضافة'} ${sanitize(p.name)} ${wishlist.includes(p.id) ? 'من' : 'إلى'} المفضلة">
             <i class="${wishlist.includes(p.id) ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i>
           </button>
@@ -370,7 +378,7 @@ function renderProducts() {
         <i class="fas fa-box-open"></i>
         <h3>لم يتم العثور على منتجات مطابقة للبحث</h3>
         <p>جرب البحث بكلمات أخرى أو تصفح باقي الأقسام</p>
-        <button class="btn-clear-filters" type="button" onclick="clearCatalogFilters()">
+        <button class="btn-clear-filters" type="button" data-action="clearCatalogFilters">
           <i class="fas fa-times"></i> مسح الفلاتر وعرض الكل
         </button>
       </div>
@@ -385,10 +393,10 @@ function renderProducts() {
     const oldPriceHtml = product.originalPrice ? `<span class="old-price">${formatCurrency(product.originalPrice)}</span>` : '';
 
     return `
-      <div class="product-card" data-id="${product.id}">
+      <div class="product-card" data-id="${sanitize(product.id)}">
         ${badgeHtml}
         <button class="product-wishlist-btn ${isWishlisted ? 'active' : ''}" 
-                onclick="toggleWishlist(${jsArg(product.id)})" 
+                data-action="toggleWishlist" data-id="${sanitize(product.id)}" 
                 title="${isWishlisted ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}"
                 type="button"
                 aria-pressed="${isWishlisted}"
@@ -398,15 +406,15 @@ function renderProducts() {
         
         <div class="product-img-wrapper">
           <img src="${sanitize(safeImageUrl(product.image))}" alt="${sanitize(product.name)}" loading="lazy" decoding="async"
-               onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+               data-fallback-img/>
           <div class="product-quick-view-overlay">
-            <button class="quick-view-btn" type="button" onclick="openQuickView(${jsArg(product.id)})" aria-label="نظرة سريعة على ${sanitize(product.name)}"><i class="fas fa-eye" aria-hidden="true"></i> نظرة سريعة</button>
+            <button class="quick-view-btn" type="button" data-action="openQuickView" data-id="${sanitize(product.id)}" aria-label="نظرة سريعة على ${sanitize(product.name)}"><i class="fas fa-eye" aria-hidden="true"></i> نظرة سريعة</button>
           </div>
         </div>
 
         <div class="product-content">
           <span class="product-cat-tag">${sanitize(getCategoryName(product.category))}</span>
-          <h3 class="product-title"><button class="product-title-btn" type="button" onclick="openQuickView(${jsArg(product.id)})">${sanitize(product.name)}</button></h3>
+          <h3 class="product-title"><button class="product-title-btn" type="button" data-action="openQuickView" data-id="${sanitize(product.id)}">${sanitize(product.name)}</button></h3>
           
           <div class="product-rating" role="img" aria-label="التقييم ${Math.max(0, Math.min(5, safeNumber(product.rating)))} من 5، ${Math.max(0, Math.floor(safeNumber(product.reviewsCount)))} تقييم">
             <span class="rating-stars" aria-hidden="true">
@@ -422,16 +430,16 @@ function renderProducts() {
           </div>
 
           ${(product.sizes && product.sizes.length > 1) ? `
-          <label class="card-size-label" for="cardSize-${product.id}">المقاس:</label>
-          <select class="card-size-select" id="cardSize-${product.id}" aria-label="اختيار مقاس ${sanitize(product.name)}">
+          <label class="card-size-label" for="cardSize-${sanitize(product.id)}">المقاس:</label>
+          <select class="card-size-select" id="cardSize-${sanitize(product.id)}" aria-label="اختيار مقاس ${sanitize(product.name)}">
             ${product.sizes.map(size => `<option value="${sanitize(size)}">${sanitize(size)}</option>`).join('')}
           </select>` : ''}
 
           <div class="product-card-actions">
-            <button class="btn-add-cart" type="button" onclick="quickAddToCart(${jsArg(product.id)})">
+            <button class="btn-add-cart" type="button" data-action="quickAddToCart" data-id="${sanitize(product.id)}">
               <i class="fas fa-cart-plus"></i> أضف للسلة
             </button>
-            <button class="btn-whatsapp-direct" type="button" onclick="orderViaWhatsApp(${jsArg(product.id)})" title="طلب مباشر عبر واتساب" aria-label="طلب ${sanitize(product.name)} عبر واتساب">
+            <button class="btn-whatsapp-direct" type="button" data-action="orderViaWhatsApp" data-id="${sanitize(product.id)}" title="طلب مباشر عبر واتساب" aria-label="طلب ${sanitize(product.name)} عبر واتساب">
               <i class="fab fa-whatsapp"></i> اطلب واتساب
             </button>
           </div>
@@ -589,7 +597,7 @@ function updateCartUI() {
     if (subtotal >= threshold) {
       freeShippingProgress.style.width = '100%';
       document.getElementById('freeShippingBar')?.setAttribute('aria-valuenow', '100');
-      freeShippingText.innerHTML = '<i class="fas fa-check-circle" style="color:var(--success)"></i> مبروك! حصلت على <strong>شحن مجاني</strong> لكافة المحافظات!';
+      freeShippingText.innerHTML = '<i class="fas fa-check-circle u-s33"></i> مبروك! حصلت على <strong>شحن مجاني</strong> لكافة المحافظات!';
     } else {
       const remaining = threshold - subtotal;
       const percent = Math.min(100, (subtotal / threshold) * 100);
@@ -614,7 +622,7 @@ function updateCartUI() {
         <i class="fas fa-shopping-basket"></i>
         <h3>سلة التسوق فارغة</h3>
         <p>استمتع بتشكيلة مفروشات بورصة الفاخرة وأضف لمسة جمال لمنزلك</p>
-        <button class="btn btn-primary" style="margin-top:1.5rem;" type="button" onclick="closeCartDrawer();location.href='#catalog';">تسوق الآن</button>
+        <button class="btn btn-primary u-s34" type="button" data-action="shopNow">تسوق الآن</button>
       </div>
     `;
     const checkoutBtnEmpty = document.getElementById('cartCheckoutBtn');
@@ -627,7 +635,7 @@ function updateCartUI() {
 
   drawerBody.innerHTML = cart.map((item, index) => `
     <div class="cart-item-card">
-      <img src="${sanitize(safeImageUrl(item.image))}" alt="${sanitize(item.name)}" class="cart-item-img" loading="lazy" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+      <img src="${sanitize(safeImageUrl(item.image))}" alt="${sanitize(item.name)}" class="cart-item-img" loading="lazy" decoding="async" data-fallback-img/>
       <div class="cart-item-details">
         <h4 class="cart-item-title">${sanitize(item.name)}</h4>
         <div class="cart-item-meta">${sanitize(item.size)} • ${sanitize(item.color)}</div>
@@ -635,13 +643,13 @@ function updateCartUI() {
         <div class="cart-item-price-row">
           <span class="cart-item-price">${formatCurrency(cartItemPrice(item) * Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 1))))}</span>
           <div class="qty-control">
-            <button class="qty-btn" type="button" onclick="updateCartItemQuantity(${index}, -1)" aria-label="تقليل">-</button>
+            <button class="qty-btn" type="button" data-action="updateCartItemQuantity" data-index="${index}" data-delta="-1" aria-label="تقليل">-</button>
             <span class="qty-val">${item.quantity}</span>
-            <button class="qty-btn" type="button" onclick="updateCartItemQuantity(${index}, 1)" aria-label="زيادة">+</button>
+            <button class="qty-btn" type="button" data-action="updateCartItemQuantity" data-index="${index}" data-delta="1" aria-label="زيادة">+</button>
           </div>
         </div>
       </div>
-      <button class="cart-item-remove-btn" type="button" onclick="removeCartItem(${index})" title="حذف" aria-label="حذف">
+      <button class="cart-item-remove-btn" type="button" data-action="removeCartItem" data-index="${index}" title="حذف" aria-label="حذف">
         <i class="fas fa-trash-alt"></i>
       </button>
     </div>
@@ -715,7 +723,7 @@ function openWishlistModal() {
   if (wishlist.length === 0) {
     body.innerHTML = `
       <div class="empty-cart-state">
-        <i class="far fa-heart" style="font-size:3.5rem;color:var(--text-light);margin-bottom:1rem;"></i>
+        <i class="far fa-heart u-s35"></i>
         <h3>قائمة المفضلة فارغة</h3>
         <p>اضغط على أيقونة القلب على المنتجات لحفظها هنا والعودة إليها لاحقاً</p>
       </div>
@@ -723,20 +731,20 @@ function openWishlistModal() {
   } else {
     const items = BORSSA_PRODUCTS.filter(p => wishlist.includes(p.id));
     body.innerHTML = `
-      <div class="products-grid" style="grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));gap:1.2rem;">
+      <div class="products-grid u-s36">
         ${items.map(p => `
           <div class="product-card">
-            <div class="product-img-wrapper" style="height:170px;">
-              <button class="recently-viewed-img-btn" type="button" onclick="closeWishlistModal();openQuickView(${jsArg(p.id)})" aria-label="عرض سريع: ${sanitize(p.name)}">
+            <div class="product-img-wrapper u-s37">
+              <button class="recently-viewed-img-btn" type="button" data-action="wishlistQuickView" data-id="${sanitize(p.id)}" aria-label="عرض سريع: ${sanitize(p.name)}">
                 <img src="${sanitize(safeImageUrl(p.image))}" alt="${sanitize(p.name)}" loading="lazy" decoding="async"/>
               </button>
             </div>
-            <div class="product-content" style="padding:1rem;">
-              <h4 class="product-title" style="font-size:0.95rem;">${sanitize(p.name)}</h4>
-              <div class="product-price-row" style="margin:0.5rem 0;">
-                <span class="current-price" style="font-size:1.15rem;">${formatCurrency(p.price)}</span>
+            <div class="product-content u-s38">
+              <h4 class="product-title u-s39">${sanitize(p.name)}</h4>
+              <div class="product-price-row u-s40">
+                <span class="current-price u-s41">${formatCurrency(p.price)}</span>
               </div>
-              <button class="btn-add-cart" type="button" style="padding:0.5rem;" onclick="closeWishlistModal();quickAddToCart(${jsArg(p.id)})">
+              <button class="btn-add-cart u-s42" type="button" data-action="wishlistAddToCart" data-id="${sanitize(p.id)}">
                 <i class="fas fa-cart-plus"></i> أضف للسلة
               </button>
             </div>
@@ -788,32 +796,32 @@ function openQuickView(productId) {
   body.innerHTML = `
     <div class="quick-view-grid">
       <div class="quick-view-gallery">
-        <img id="qvMainImage" src="${sanitize(safeImageUrl(product.image))}" alt="${sanitize(product.name)}" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80';"/>
+        <img id="qvMainImage" src="${sanitize(safeImageUrl(product.image))}" alt="${sanitize(product.name)}" decoding="async" data-fallback-img/>
       </div>
       <div class="quick-view-details">
         <span class="product-cat-tag">${sanitize(getCategoryName(product.category))}</span>
         <h2>${sanitize(product.name)}</h2>
         
-        <div class="product-rating" style="margin-bottom:0.8rem;">
+        <div class="product-rating u-s43">
           <span class="rating-stars">${renderStars(product.rating)}</span>
           <span class="rating-count">(${Math.max(0, Math.floor(safeNumber(product.reviewsCount)))} تقييم حقيقي من عملاء بورصة)</span>
         </div>
 
-        <div class="product-price-row" style="margin:1rem 0;">
-          <span class="current-price" style="font-size:1.8rem;">${formatCurrency(product.price)}</span>
+        <div class="product-price-row u-s44">
+          <span class="current-price u-s45">${formatCurrency(product.price)}</span>
           ${oldPriceHtml}
           ${discountPill}
         </div>
 
-        <p style="color:var(--text-muted);font-size:0.95rem;line-height:1.7;margin-bottom:1.2rem;">
+        <p class="u-s46">
           ${sanitize(product.description)}
         </p>
 
-        <div style="background:var(--bg-subtle);padding:0.9rem 1.2rem;border-radius:var(--radius-md);margin-bottom:1.2rem;border:1px solid var(--border);">
-          <strong style="color:var(--primary);display:block;margin-bottom:0.3rem;">
-            <i class="fas fa-layer-group" style="color:var(--accent);"></i> مواصفات الخامة:
+        <div class="u-s47">
+          <strong class="u-s48">
+            <i class="fas fa-layer-group u-s5"></i> مواصفات الخامة:
           </strong>
-          <span style="font-size:0.9rem;color:var(--text-main);">${sanitize(product.material)}</span>
+          <span class="u-s49">${sanitize(product.material)}</span>
         </div>
 
         ${(product.features && product.features.length) ? `
@@ -825,7 +833,7 @@ function openQuickView(productId) {
         <span class="selector-label" id="qvSizeLabel">المقاس المطلوب:</span>
         <div class="options-pills" id="qvSizesContainer" role="group" aria-labelledby="qvSizeLabel">
           ${(product.sizes || []).map((size, idx) => `
-            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" onclick="selectQuickViewOption('size', ${jsArg(size)}, this)">
+            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" data-action="selectQuickViewOption" data-option-type="size" data-value="${sanitize(size)}">
               ${sanitize(size)}
             </button>
           `).join('')}
@@ -835,32 +843,32 @@ function openQuickView(productId) {
         <span class="selector-label" id="qvColorLabel">اللون المفضل:</span>
         <div class="options-pills" id="qvColorsContainer" role="group" aria-labelledby="qvColorLabel">
           ${(product.colors || []).map((color, idx) => `
-            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" onclick="selectQuickViewOption('color', ${jsArg(color)}, this)">
+            <button class="option-pill ${idx === 0 ? 'selected' : ''}" type="button" aria-pressed="${idx === 0}" data-action="selectQuickViewOption" data-option-type="color" data-value="${sanitize(color)}">
               ${sanitize(color)}
             </button>
           `).join('')}
         </div>
 
         <!-- الكمية وزر الإضافة -->
-        <div style="display:flex;gap:1rem;align-items:center;margin-top:1.8rem;flex-wrap:wrap;">
-          <div class="qty-control" style="padding:0.4rem 0.8rem;gap:0.8rem;border-radius:var(--radius-md);">
-            <button class="qty-btn" type="button" onclick="changeQuickViewQty(-1)" aria-label="تقليل">-</button>
-            <span class="qty-val" id="qvQtyDisplay" style="font-size:1.1rem;min-width:26px;">1</span>
-            <button class="qty-btn" type="button" onclick="changeQuickViewQty(1)" aria-label="زيادة">+</button>
+        <div class="u-s50">
+          <div class="qty-control u-s51">
+            <button class="qty-btn" type="button" data-action="changeQuickViewQty" data-delta="-1" aria-label="تقليل">-</button>
+            <span class="qty-val u-s52" id="qvQtyDisplay">1</span>
+            <button class="qty-btn" type="button" data-action="changeQuickViewQty" data-delta="1" aria-label="زيادة">+</button>
           </div>
 
-          <button class="btn btn-primary" type="button" style="flex-grow:1;" onclick="addQuickViewToCart()">
+          <button class="btn btn-primary u-s7" type="button" data-action="addQuickViewToCart">
             <i class="fas fa-cart-plus"></i> إضافة إلى السلة
           </button>
 
-          <button class="btn" type="button" style="background:#25d366;color:#ffffff;" onclick="orderProductViaWhatsAppNow()">
+          <button class="btn u-s53" type="button" data-action="orderProductViaWhatsAppNow">
             <i class="fab fa-whatsapp" aria-hidden="true"></i> طلب فوري
           </button>
 
           <button class="btn quick-view-wishlist-btn ${wishlist.includes(product.id) ? 'active' : ''}" type="button"
                   aria-pressed="${wishlist.includes(product.id)}"
                   aria-label="${wishlist.includes(product.id) ? 'إزالة' : 'إضافة'} ${sanitize(product.name)} ${wishlist.includes(product.id) ? 'من' : 'إلى'} المفضلة"
-                  onclick="toggleWishlist(${jsArg(product.id)});openQuickViewRefreshWishlist(this)">
+                  data-action="qvToggleWishlist" data-id="${sanitize(product.id)}">
             <i class="${wishlist.includes(product.id) ? 'fas' : 'far'} fa-heart" aria-hidden="true"></i> المفضلة
           </button>
         </div>
@@ -983,7 +991,7 @@ function updateCheckoutSummary() {
 
   if (itemsContainer) {
     itemsContainer.innerHTML = cart.map(item => `
-      <div style="display:flex;justify-content:space-between;font-size:0.92rem;margin-bottom:0.4rem;color:var(--text-main);">
+      <div class="u-s54">
         <span>${sanitize(item.name)} (${sanitize(item.size)}) × ${item.quantity}</span>
         <strong>${formatCurrency(cartItemPrice(item) * Math.max(1, Math.min(99, Math.floor(Number(item.quantity) || 1))))}</strong>
       </div>
@@ -1008,18 +1016,18 @@ function selectPaymentMethod(method, element) {
 
   if (method === 'cash') {
     infoBox.innerHTML = `
-      <i class="fas fa-hand-holding-usd" style="color:var(--accent);"></i>
+      <i class="fas fa-hand-holding-usd u-s5"></i>
       <strong>الدفع عند الاستلام مع المعاينة:</strong> يمكنك فتح الشحنة ومعاينة جودة وخامات المفروشات قبل تسليم المبلغ للمندوب.
     `;
   } else if (method === 'instapay') {
     infoBox.innerHTML = `
-      <i class="fas fa-mobile-alt" style="color:var(--accent);"></i>
+      <i class="fas fa-mobile-alt u-s5"></i>
       <strong>الدفع عبر إنستاباي / فودافون كاش:</strong>
-      <div style="margin-top:0.3rem;">رقم المحفظة / إنستاباي: <strong style="color:var(--primary);">${sanitize(STORE_CONFIG.phone)}</strong> (باسم بورصة للمفروشات). يرجى إرسال صورة إيصال التحويل عبر واتساب فور تأكيد الطلب.</div>
+      <div class="u-s55">رقم المحفظة / إنستاباي: <strong class="u-s4">${sanitize(STORE_CONFIG.phone)}</strong> (باسم بورصة للمفروشات). يرجى إرسال صورة إيصال التحويل عبر واتساب فور تأكيد الطلب.</div>
     `;
   } else {
     infoBox.innerHTML = `
-      <i class="fas fa-credit-card" style="color:var(--accent);"></i>
+      <i class="fas fa-credit-card u-s5"></i>
       <strong>الدفع بالفيزا / فوري:</strong> سيتم تزويدك برابط دفع إلكتروني آمن أو كود فوري عبر الواتساب فور استلام طلبك.
     `;
   }
@@ -1299,6 +1307,52 @@ function handleContactFormSubmit(event) {
     isContactSubmitting = false;
   }, 2000);
 }
+
+
+// --------------------------------------------------------------------------
+// أحداث مفوّضة (بديل onclick/onerror inline عشان CSP من غير 'unsafe-inline')
+// --------------------------------------------------------------------------
+document.addEventListener('click', (event) => {
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+  const id = el.dataset.id;
+  switch (el.dataset.action) {
+    case 'openWishlistModal': openWishlistModal(); break;
+    case 'openCartDrawer': openCartDrawer(); break;
+    case 'closeCartDrawer': closeCartDrawer(); break;
+    case 'closeCheckoutModal': closeCheckoutModal(); break;
+    case 'closeQuickView': closeQuickView(); break;
+    case 'closeWishlistModal': closeWishlistModal(); break;
+    case 'applyCouponCode': applyCouponCode(); break;
+    case 'openCheckoutModal': openCheckoutModal(); break;
+    case 'submitCheckoutOrder': submitCheckoutOrder(); break;
+    case 'quickAddToCart': quickAddToCart(id); break;
+    case 'openQuickView': openQuickView(id); break;
+    case 'toggleWishlist': toggleWishlist(id); break;
+    case 'orderViaWhatsApp': orderViaWhatsApp(id); break;
+    case 'clearCatalogFilters': clearCatalogFilters(); break;
+    case 'selectPaymentMethod': selectPaymentMethod(el.dataset.value, el); break;
+    case 'scrollTop': window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'shopNow': closeCartDrawer(); location.href = '#catalog'; break;
+    case 'updateCartItemQuantity': updateCartItemQuantity(Number(el.dataset.index), Number(el.dataset.delta)); break;
+    case 'removeCartItem': removeCartItem(Number(el.dataset.index)); break;
+    case 'wishlistQuickView': closeWishlistModal(); openQuickView(id); break;
+    case 'wishlistAddToCart': closeWishlistModal(); quickAddToCart(id); break;
+    case 'selectQuickViewOption': selectQuickViewOption(el.dataset.optionType, el.dataset.value, el); break;
+    case 'changeQuickViewQty': changeQuickViewQty(Number(el.dataset.delta)); break;
+    case 'addQuickViewToCart': addQuickViewToCart(); break;
+    case 'orderProductViaWhatsAppNow': orderProductViaWhatsAppNow(); break;
+    case 'qvToggleWishlist': toggleWishlist(id); openQuickViewRefreshWishlist(el); break;
+  }
+});
+// صورة بديلة عند فشل التحميل (error لا ينتشر، فبنلتقطه في مرحلة الالتقاط)
+document.addEventListener('error', (event) => {
+  const img = event.target;
+  if (img && img.tagName === 'IMG' && img.hasAttribute('data-fallback-img') && !img.dataset.fallbackApplied) {
+    img.dataset.fallbackApplied = '1';
+    img.src = FALLBACK_IMAGE;
+  }
+}, true);
 
 // --------------------------------------------------------------------------
 // تهيئة المتجر عند التحميل (Initialization)

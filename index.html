@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   
   <!-- الحماية والأمان (Security & Hardening Meta Tags) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; connect-src 'self'; frame-src https://maps.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;"/>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; img-src 'self' data: https://images.unsplash.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; connect-src 'self'; frame-src https://maps.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;"/>
   <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin"/>
   <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()"/>
 
@@ -37,7 +37,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet"/>
 
   <!-- Font Awesome 6.4.0 -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer"/>
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c2340'/%3E%3Ctext x='32' y='44' font-size='34' font-family='Arial' font-weight='bold' fill='%23d4af37' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E"/>
   <script type="application/ld+json">
@@ -45,7 +45,7 @@
   </script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/style.css?v=2"/>
 </head>
 <body>
   <a class="skip-link" href="#catalog">تخطي إلى كتالوج المنتجات</a>
@@ -64,7 +64,7 @@
         <a href="#location" class="announcement-link">
           <i class="fas fa-map-marker-alt"></i> محور مؤسسة الزكاة - المرج
         </a>
-        <a href="https://wa.me/201555560928" target="_blank" rel="noopener noreferrer" class="announcement-link" style="color:var(--accent-light);">
+        <a href="https://wa.me/201555560928" target="_blank" rel="noopener noreferrer" class="announcement-link u-s1">
           <i class="fab fa-whatsapp"></i> خدمة العملاء 24/7
         </a>
       </div>
@@ -98,13 +98,13 @@
 
       <div class="header-actions">
         <!-- زر المفضلة -->
-        <button class="icon-btn" onclick="openWishlistModal()" title="قائمة المفضلة" aria-label="المفضلة" type="button">
+        <button class="icon-btn" data-action="openWishlistModal" title="قائمة المفضلة" aria-label="المفضلة" type="button">
           <i class="far fa-heart"></i>
           <span class="badge-count wishlist-count-badge">0</span>
         </button>
 
         <!-- زر سلة التسوق -->
-        <button class="icon-btn" onclick="openCartDrawer()" title="سلة التسوق" aria-label="سلة التسوق" type="button">
+        <button class="icon-btn" data-action="openCartDrawer" title="سلة التسوق" aria-label="سلة التسوق" type="button">
           <i class="fas fa-shopping-bag"></i>
           <span class="badge-count cart-count-badge">0</span>
         </button>
@@ -259,14 +259,14 @@
           <div class="deal-card-info">
             <span class="save-pill">وفر 2250 جنيه</span>
             <h3>بكج جهاز العروسة الماسي المتكامل (18 قطعة)</h3>
-            <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.6rem;">
+            <p class="u-s2">
               لحاف تركي 6 قطع + بطانية مورا 9 كجم + حافظة سجاد 2×3 + 2 طقم ملايات قطن + فوط عرايسي + مخدات طبية
             </p>
             <div class="deal-price-tag">
               <span class="current-price">4,950 ج</span>
               <span class="old-price">7,200 ج</span>
             </div>
-            <button class="btn btn-primary" style="padding:0.6rem 1.4rem;font-size:0.95rem;width:100%;" type="button" onclick="quickAddToCart('prod-012')">
+            <button class="btn btn-primary u-s3" type="button" data-action="quickAddToCart" data-id="prod-012">
               <i class="fas fa-cart-plus"></i> اطلب البكج الآن
             </button>
           </div>
@@ -524,24 +524,24 @@
             </div>
             <div class="location-text">
               <h4>أرقام التواصل والواتساب:</h4>
-              <p>هاتف / واتساب: <strong style="color:var(--primary);">01555560928</strong></p>
+              <p>هاتف / واتساب: <strong class="u-s4">01555560928</strong></p>
             </div>
           </div>
 
           <!-- إرشادات الوصول -->
           <div class="directions-box">
-            <h4><i class="fas fa-route" style="color:var(--accent);"></i> إرشادات الوصول للمعرض بكل سهولة:</h4>
+            <h4><i class="fas fa-route u-s5"></i> إرشادات الوصول للمعرض بكل سهولة:</h4>
             <ul>
               <li><strong>عن طريق الطريق الدائري:</strong> النزول عند محطة / كوبري "مؤسسة الزكاة"، ثم استقلال مواصلة أو تاكسي لمدة 3 دقائق إلى محطة "عبد الله الرفاعي".</li>
               <li><strong>عن طريق المترو (الخط الأول أو الثالث):</strong> أقرب محطات هي محطة مترو "عزبة النخل" أو محطة "هشام بركات / النزهة"، ومن هناك ميكروباص مباشر لمحطة عبد الله الرفاعي بمؤسسة الزكاة.</li>
             </ul>
           </div>
 
-          <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:0.5rem;">
-            <a href="https://www.google.com/maps/search/?api=1&query=محور+مؤسسة+الزكاة+بجوار+محطة+عبد+الله+الرفاعي+المرج+القاهرة" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex-grow:1;">
+          <div class="u-s6">
+            <a href="https://www.google.com/maps/search/?api=1&query=محور+مؤسسة+الزكاة+بجوار+محطة+عبد+الله+الرفاعي+المرج+القاهرة" target="_blank" rel="noopener noreferrer" class="btn btn-primary u-s7">
               <i class="fas fa-location-arrow"></i> افتح الموقع في خرائط Google
             </a>
-            <a href="tel:01555560928" class="btn" style="background:var(--primary);color:#ffffff;">
+            <a href="tel:01555560928" class="btn u-s8">
               <i class="fas fa-phone"></i> اتصال مباشر
             </a>
           </div>
@@ -628,12 +628,12 @@
   </section>
 
   <!-- قسم تواصل معنا المباشر -->
-  <section id="contact" style="padding:4rem 0;background:var(--bg-surface);border-top:1px solid var(--border);">
+  <section class="u-s9" id="contact">
     <div class="container">
-      <div style="max-width:680px;margin:0 auto;background:var(--bg-main);padding:2.5rem;border-radius:var(--radius-xl);border:1px solid var(--border);box-shadow:var(--shadow-sm);">
-        <div style="text-align:center;margin-bottom:1.5rem;">
-          <h3 style="font-size:1.8rem;color:var(--primary);font-weight:800;">هل لديك أي استفسار أو طلب خاص؟</h3>
-          <p style="color:var(--text-muted);font-size:0.95rem;">أرسل لنا رسالتك وسيتم الرد عليك فوراً عبر الواتساب من فريق خدمة عملاء بورصة</p>
+      <div class="u-s10">
+        <div class="u-s11">
+          <h3 class="u-s12">هل لديك أي استفسار أو طلب خاص؟</h3>
+          <p class="u-s13">أرسل لنا رسالتك وسيتم الرد عليك فوراً عبر الواتساب من فريق خدمة عملاء بورصة</p>
         </div>
 
         <form id="contactForm" novalidate>
@@ -649,7 +649,7 @@
             <label for="contactMessage">تفاصيل الرسالة أو الطلب *</label>
             <textarea id="contactMessage" rows="4" placeholder="اكتب استفسارك هنا وسنتواصل معك..." maxlength="300" required aria-describedby="contactMessageError"></textarea><p class="field-error" id="contactMessageError" hidden></p>
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;padding:0.9rem;">
+          <button type="submit" class="btn btn-primary u-s14">
             <i class="fab fa-whatsapp"></i> إرسال عبر واتساب مباشرة
           </button>
         </form>
@@ -665,7 +665,7 @@
       <div class="footer-grid">
         <!-- نبذة -->
         <div class="footer-col footer-about">
-          <div class="logo" style="margin-bottom:1rem;">
+          <div class="logo u-s15">
             <div class="logo-icon">
               <i class="fas fa-crown"></i>
             </div>
@@ -754,11 +754,11 @@
 
   <!-- درج سلة التسوق المنزلق (Slide-over Cart Drawer) -->
   <div class="cart-drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-label="سلة التسوق">
-    <div class="drawer-overlay" onclick="closeCartDrawer()"></div>
+    <div class="drawer-overlay" data-action="closeCartDrawer"></div>
     <div class="drawer-panel">
       <div class="drawer-header">
         <h3><i class="fas fa-shopping-bag"></i> سلة التسوق</h3>
-        <button class="drawer-close-btn" onclick="closeCartDrawer()" aria-label="إغلاق السلة" type="button">
+        <button class="drawer-close-btn" data-action="closeCartDrawer" aria-label="إغلاق السلة" type="button">
           <i class="fas fa-times"></i>
         </button>
       </div>
@@ -769,7 +769,7 @@
           أضف منتجات للحصول على <strong>شحن مجاني!</strong>
         </div>
         <div class="progress-bar-wrap" role="progressbar" aria-label="التقدم نحو الشحن المجاني" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="freeShippingBar">
-          <div class="progress-bar-fill" id="freeShippingProgress" style="width: 0%;"></div>
+          <div class="progress-bar-fill u-s16" id="freeShippingProgress"></div>
         </div>
       </div>
 
@@ -783,24 +783,24 @@
         <!-- كود الخصم -->
         <div class="coupon-box">
           <label class="visually-hidden" for="couponInput">كود الخصم</label><input type="text" id="couponInput" placeholder="كود الخصم (مثال: BORSSA10)" maxlength="20" autocomplete="off" aria-describedby="couponFeedback"/><p class="coupon-feedback" id="couponFeedback" aria-live="polite"></p>
-          <button class="btn-apply-coupon" type="button" onclick="applyCouponCode()">تطبيق</button>
+          <button class="btn-apply-coupon" type="button" data-action="applyCouponCode">تطبيق</button>
         </div>
 
         <div class="cart-summary-row">
           <span>المجموع الفرعي:</span>
           <strong id="cartDrawerSubtotal">0 جنيه</strong>
         </div>
-        <div class="cart-summary-row" id="cartDrawerDiscountRow" style="display:none;color:var(--success);">
+        <div class="cart-summary-row u-s17" id="cartDrawerDiscountRow">
           <span>قيمة الخصم:</span>
           <strong id="cartDrawerDiscount">- 0 جنيه</strong>
         </div>
         <div class="cart-total-row">
           <span>المجموع الإجمالي:</span>
-          <span id="cartDrawerTotal" style="color:var(--danger);">0 جنيه</span>
+          <span class="u-s18" id="cartDrawerTotal">0 جنيه</span>
         </div>
 
         <p class="cart-shipping-note"><i class="fas fa-truck-fast" aria-hidden="true"></i> الشحن بيتحسب حسب المحافظة في خطوة إتمام الطلب، والمعاينة متاحة قبل الدفع.</p>
-        <button class="btn-checkout-drawer" id="cartCheckoutBtn" type="button" onclick="openCheckoutModal()">
+        <button class="btn-checkout-drawer" id="cartCheckoutBtn" type="button" data-action="openCheckoutModal">
           <i class="fas fa-check-circle"></i> متابعة إتمام الطلب
         </button>
       </div>
@@ -810,13 +810,13 @@
   <!-- نافذة إتمام الطلب (Checkout Modal) -->
   <div class="modal-wrapper" id="checkoutModal" role="dialog" aria-modal="true" aria-label="إتمام الطلب">
     <div class="modal-card checkout-card">
-      <button class="modal-close-btn" onclick="closeCheckoutModal()" aria-label="إغلاق" type="button">
+      <button class="modal-close-btn" data-action="closeCheckoutModal" aria-label="إغلاق" type="button">
         <i class="fas fa-times"></i>
       </button>
 
       <div class="checkout-header">
         <h2>إتمام الطلب وتأكيد الفاتورة</h2>
-        <p style="color:var(--text-muted);font-size:0.95rem;">املأ بياناتك وسيتم إنشاء فاتورة طلبك وتحويلك للواتساب للتأكيد فوراً</p>
+        <p class="u-s13">املأ بياناتك وسيتم إنشاء فاتورة طلبك وتحويلك للواتساب للتأكيد فوراً</p>
         <ol class="checkout-steps" aria-label="خطوات إتمام الطلب">
           <li class="done"><span>1</span> السلة</li>
           <li class="current" aria-current="step"><span>2</span> بيانات التوصيل</li>
@@ -826,27 +826,27 @@
 
       <!-- ملخص العناصر المختصر -->
       <div class="checkout-order-summary-box">
-        <h4 style="font-size:1.05rem;color:var(--primary);margin-bottom:0.8rem;">
-          <i class="fas fa-receipt" style="color:var(--accent);"></i> ملخص الطلب:
+        <h4 class="u-s19">
+          <i class="fas fa-receipt u-s5"></i> ملخص الطلب:
         </h4>
-        <div id="checkoutItemsList" style="max-height:140px;overflow-y:auto;padding-left:0.5rem;"></div>
+        <div class="u-s20" id="checkoutItemsList"></div>
         
-        <div style="border-top:1px solid var(--border);margin-top:0.8rem;padding-top:0.6rem;display:flex;flex-direction:column;gap:0.3rem;">
-          <div style="display:flex;justify-content:space-between;font-size:0.9rem;color:var(--text-muted);">
+        <div class="u-s21">
+          <div class="u-s22">
             <span>إجمالي المنتجات:</span>
             <span id="checkoutSubtotal">0 جنيه</span>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.9rem;color:var(--success);">
+          <div class="u-s23">
             <span>الخصم المطبق:</span>
             <span id="checkoutDiscount">0 جنيه</span>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.9rem;color:var(--text-muted);">
+          <div class="u-s22">
             <span>تكلفة الشحن:</span>
             <span id="checkoutShipping">35 جنيه</span>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:1.2rem;font-weight:800;color:var(--primary);margin-top:0.4rem;padding-top:0.4rem;border-top:1px dashed var(--border);">
+          <div class="u-s24">
             <span>المبلغ الإجمالي المستحق:</span>
-            <span id="checkoutFinalTotal" style="color:var(--danger);">0 جنيه</span>
+            <span class="u-s18" id="checkoutFinalTotal">0 جنيه</span>
           </div>
         </div>
       </div>
@@ -878,26 +878,26 @@
       </div>
 
       <!-- اختيار طريقة الدفع -->
-      <label style="font-weight:700;font-size:0.95rem;color:var(--primary);margin-bottom:0.6rem;display:block;">
+      <label class="u-s25">
         طريقة الدفع المفضلة:
       </label>
       <div class="payment-cards-grid" role="radiogroup" aria-label="طريقة الدفع المفضلة">
-        <div class="payment-select-card selected" role="radio" tabindex="0" aria-checked="true" onclick="selectPaymentMethod('cash', this)">
+        <div class="payment-select-card selected" role="radio" tabindex="0" aria-checked="true" data-action="selectPaymentMethod" data-value="cash">
           <i class="fas fa-hand-holding-usd"></i>
           <span>عند الاستلام (معاينة)</span>
         </div>
-        <div class="payment-select-card" role="radio" tabindex="0" aria-checked="false" onclick="selectPaymentMethod('instapay', this)">
+        <div class="payment-select-card" role="radio" tabindex="0" aria-checked="false" data-action="selectPaymentMethod" data-value="instapay">
           <i class="fas fa-mobile-alt"></i>
           <span>إنستاباي / كاش</span>
         </div>
-        <div class="payment-select-card" role="radio" tabindex="0" aria-checked="false" onclick="selectPaymentMethod('card', this)">
+        <div class="payment-select-card" role="radio" tabindex="0" aria-checked="false" data-action="selectPaymentMethod" data-value="card">
           <i class="fab fa-cc-visa"></i>
           <span>فيزا / فوري</span>
         </div>
       </div>
 
       <div class="payment-info-box" id="paymentDetailsInfo">
-        <i class="fas fa-hand-holding-usd" style="color:var(--accent);"></i>
+        <i class="fas fa-hand-holding-usd u-s5"></i>
         <strong>الدفع عند الاستلام مع المعاينة:</strong> يمكنك فتح الشحنة ومعاينة جودة وخامات المفروشات قبل تسليم المبلغ للمندوب.
       </div>
 
@@ -906,7 +906,8 @@
         <span><i class="fas fa-rotate-left" aria-hidden="true"></i> استبدال خلال 14 يوم</span>
         <span><i class="fas fa-hand-holding-usd" aria-hidden="true"></i> دفع عند الاستلام</span>
       </div>
-      <button type="button" id="checkoutSubmitBtn" class="btn btn-primary" style="width:100%;padding:1rem;font-size:1.15rem;" onclick="submitCheckoutOrder()">
+      <p class="checkout-verify-note">الأسعار والخصم بيتحسبوا في متصفحك، والمحل بيراجعهم وبيأكد الإجمالي النهائي معاك على واتساب قبل تنفيذ الطلب.</p>
+      <button type="button" id="checkoutSubmitBtn" class="btn btn-primary u-s26" data-action="submitCheckoutOrder">
         <i class="fab fa-whatsapp"></i> تأكيد الطلب وإرسال الفاتورة عبر واتساب
       </button>
     </div>
@@ -915,7 +916,7 @@
   <!-- نافذة العرض السريع (Quick View Modal) -->
   <div class="modal-wrapper" id="quickViewModal" role="dialog" aria-modal="true" aria-label="العرض السريع للمنتج">
     <div class="modal-card">
-      <button class="modal-close-btn" onclick="closeQuickView()" aria-label="إغلاق" type="button">
+      <button class="modal-close-btn" data-action="closeQuickView" aria-label="إغلاق" type="button">
         <i class="fas fa-times"></i>
       </button>
       <div id="quickViewModalBody">
@@ -926,13 +927,13 @@
 
   <!-- نافذة المفضلة (Wishlist Modal) -->
   <div class="modal-wrapper" id="wishlistModal" role="dialog" aria-modal="true" aria-label="قائمة المنتجات المفضلة">
-    <div class="modal-card" style="max-width:850px;padding:2rem;">
-      <button class="modal-close-btn" onclick="closeWishlistModal()" aria-label="إغلاق" type="button">
+    <div class="modal-card u-s27">
+      <button class="modal-close-btn" data-action="closeWishlistModal" aria-label="إغلاق" type="button">
         <i class="fas fa-times"></i>
       </button>
-      <div style="margin-bottom:1.5rem;display:flex;align-items:center;gap:0.6rem;">
-        <i class="fas fa-heart" style="color:var(--danger);font-size:1.4rem;"></i>
-        <h2 style="font-size:1.5rem;color:var(--primary);">قائمة المنتجات المفضلة</h2>
+      <div class="u-s28">
+        <i class="fas fa-heart u-s29"></i>
+        <h2 class="u-s30">قائمة المنتجات المفضلة</h2>
       </div>
       <div id="wishlistModalBody">
         <!-- Dynamic Wishlist Items -->
@@ -949,7 +950,7 @@
     </a>
 
     <!-- زر العودة لأعلى -->
-    <button class="fab-btn fab-top" id="backToTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة لأعلى الصفحة" aria-label="للأعلى" type="button">
+    <button class="fab-btn fab-top" id="backToTopBtn" data-action="scrollTop" title="العودة لأعلى الصفحة" aria-label="للأعلى" type="button">
       <i class="fas fa-arrow-up"></i>
     </button>
   </div>
@@ -964,17 +965,17 @@
       <i class="fas fa-th-large"></i>
       <span>المنتجات</span>
     </a>
-    <button class="mobile-nav-item" type="button" onclick="openWishlistModal()" aria-label="فتح قائمة المفضلة">
+    <button class="mobile-nav-item" type="button" data-action="openWishlistModal" aria-label="فتح قائمة المفضلة">
       <i class="far fa-heart" aria-hidden="true"></i>
       <span>المفضلة</span>
-      <span class="badge-count wishlist-count-badge" style="top:-6px;right:6px;width:17px;height:17px;font-size:0.65rem;">0</span>
+      <span class="badge-count wishlist-count-badge u-s31">0</span>
     </button>
-    <button class="mobile-nav-item" type="button" onclick="openCartDrawer()" aria-label="فتح سلة التسوق">
+    <button class="mobile-nav-item" type="button" data-action="openCartDrawer" aria-label="فتح سلة التسوق">
       <i class="fas fa-shopping-bag" aria-hidden="true"></i>
       <span>السلة</span>
-      <span class="badge-count cart-count-badge" style="top:-6px;right:6px;width:17px;height:17px;font-size:0.65rem;">0</span>
+      <span class="badge-count cart-count-badge u-s31">0</span>
     </button>
-    <a href="https://wa.me/201555560928" target="_blank" rel="noopener noreferrer" class="mobile-nav-item" style="color:#25d366;">
+    <a href="https://wa.me/201555560928" target="_blank" rel="noopener noreferrer" class="mobile-nav-item u-s32">
       <i class="fab fa-whatsapp"></i>
       <span>واتساب</span>
     </a>
@@ -986,7 +987,7 @@
   <noscript><div class="noscript-note">الموقع محتاج تفعيل الجافاسكريبت لعرض المنتجات والسلة. تقدر تطلب مباشرة على واتساب: <a href="https://wa.me/201555560928">01555560928</a></div></noscript>
 
   <!-- استدعاء ملفات الجافاسكريبت -->
-  <script src="js/products.js" defer></script>
-  <script src="js/borssa.js" defer></script>
+  <script src="js/products.js?v=2" defer></script>
+  <script src="js/borssa.js?v=2" defer></script>
 </body>
 </html>

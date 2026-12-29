@@ -18,3 +18,17 @@ status, phone, or day, see daily totals, and export/import JSON or export CSV.
 - Orders are stored in that browser's `localStorage` only. They do not sync
   between devices and are lost if browser data is cleared, so export JSON
   regularly as a backup.
+
+## Prices, coupons and CSP
+
+- Prices and coupon codes live in browser code (`js/products.js`), so a
+  customer can tamper with the WhatsApp order text. **The shop must verify
+  items, prices, discount and total before confirming any order** (the
+  checkout page says the same to the customer). A server that recalculates
+  totals is the only complete fix.
+- The Content-Security-Policy (Vercel headers in `vercel.json`, mirrored in
+  page meta tags) allows no `'unsafe-inline'`: scripts and styles are
+  external files, clicks use delegated `data-action` handlers, and former
+  inline styles are utility classes at the end of `css/style.css` /
+  `css/admin.css`. Keep it that way when editing — no inline `onclick`,
+  `onerror` or `style=` attributes.
